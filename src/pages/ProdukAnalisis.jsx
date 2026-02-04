@@ -26,6 +26,7 @@ import TrendLineChart from "@/components/charts/TrendLineChart";
 import HourBarChart from "@/components/charts/HourBarChart";
 import BestSellerTable from "@/components/analisis/BestSellerTable";
 import LatestProductTable from "@/components/analisis/LatestProductTable";
+import EmptyState from "@/components/common/EmptyState";
 
 const ProdukAnalisis = () => {
   const sales = useAppSelector((state) => state.sales);
@@ -46,6 +47,15 @@ const ProdukAnalisis = () => {
 
   const bestSeller = calculateBestSellerProducts(filteredSales, products);
   const latestProducts = getLatestProducts(products);
+
+  if (sales.length === 0) {
+    return (
+      <EmptyState
+        title="Data Analisis Kosong"
+        description="Belum ada data penjualan atau produk yang bisa ditampilkan"
+      />
+    );
+  }
 
   return (
     <Box
@@ -122,7 +132,9 @@ const ProdukAnalisis = () => {
         {/* KANAN — 40% */}
         <Box sx={{ flex: 5, display: "flex", flexDirection: "column" }}>
           <Paper sx={{ p: 2, mb: 2 }}>
-            <Typography variant="subtitle2">Total Pendapatan - 48 Jam Terakhir</Typography>
+            <Typography variant="subtitle2">
+              Total Pendapatan - 48 Jam Terakhir
+            </Typography>
             <Typography variant="h6">
               Rp {revenue48h.toLocaleString()}
             </Typography>
