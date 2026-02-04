@@ -19,18 +19,47 @@ export default function KatalogTable({ filtered, cart, setCart, addToCart, updat
   return (
     <Paper>
       <TableContainer>
-        <Table sx={{ minWidth: 460 }}>
+        <Table sx={{ minWidth: 550 }}>
           <TableHead>
             <TableRow>
-              <TableCell width={110}>Nama Barang</TableCell>
-              <TableCell>Harga Jual</TableCell>
+              <TableCell
+                sx={{
+                  width: {
+                    xs: 110, // mobile
+                    md: 300, // desktop
+                  },
+                }}
+              >
+                Nama Barang
+              </TableCell>
+              <TableCell
+                sx={{
+                  width: {
+                    xs: 150, // mobile
+                    md: 300, // desktop
+                  },
+                }}
+              >
+                Harga Jual
+              </TableCell>
               <TableCell align="center">Stok</TableCell>
-              <TableCell align="center">Aksi</TableCell>
+              <TableCell
+                sx={{
+                  width: {
+                    xs: 180, // mobile
+                    md: 300, // desktop
+                  },
+                }}
+                align="center"
+              >
+                Aksi
+              </TableCell>
             </TableRow>
           </TableHead>
 
           <TableBody>
-            {filtered.map((p) => {
+            {filtered.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+              .map((p) => {
               const cartItem = cart[p.id];
 
               return (
@@ -68,12 +97,13 @@ export default function KatalogTable({ filtered, cart, setCart, addToCart, updat
                         variant="contained"
                         onClick={() => addToCart(p)}
                         disabled={p.stok === 0}
+                        sx={{py:"11px"}}
                       >
                         {p.stok === 0 ? "Stok Habis" : "Tambah"}
                       </Button>
                     ) : (
                       <>
-                        <Box display="flex" alignItems="center" gap={1}>
+                        <Box display="flex" alignItems="center" justifyContent="center">
                           <Button
                             size="small"
                             sx={{fontSize: "20px"}}

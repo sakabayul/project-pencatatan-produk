@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react'
 import { useAppSelector } from '@/app/hooks'
 import KatalogPaymentModal from '@/components/katalog/KatalogPaymentModal'
 import KatalogTable from '@/components/katalog/KatalogTable'
+import EmptyState from '@/components/common/EmptyState'
 
 export default function ProductCatalogPage() {
   const [openPay, setOpenPay] = useState(false)
@@ -63,6 +64,15 @@ export default function ProductCatalogPage() {
       .reduce((sum, item) => sum + item.qty * item.harga_jual, 0)
   }, [cart])
 
+  if (products.length === 0) {
+    return (
+      <EmptyState
+        title="Katalog Produk Kosong"
+        description="Silakan tambahkan produk terlebih dahulu di halaman Produk."
+      />
+    )
+  }
+
   return (
     <Box>
       <Typography variant="h5">
@@ -90,7 +100,7 @@ export default function ProductCatalogPage() {
         updateQty={updateQty}
       />
 
-      <Box mt={3} display="flex" justifyContent="space-between">
+      <Box mt={3} mb={10} display="flex" justifyContent="space-between">
         <Typography fontWeight={600}>
           Total: Rp {total.toLocaleString()}
         </Typography>

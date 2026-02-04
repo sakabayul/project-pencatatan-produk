@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import SalesTable from "@/components/sales/SalesTable";
 import { useAppSelector } from "@/app/hooks";
 import dayjs from "dayjs";
+import EmptyState from "@/components/common/EmptyState";
 
 export default function SalesPage() {
   const sales = useAppSelector((state) => state.sales);
@@ -23,7 +24,17 @@ export default function SalesPage() {
 
   // 🔍 LOGIC FILTER
   const filteredSales = useMemo(() => {
-    return sales.filter((sale) => {
+    const parseDate = (str) => {
+      return dayjs(str, 'YYYY-MM-DD / HH:mm')
+    }
+
+    const sortedSales = [...sales].sort((a, b) => {
+      const dateA = parseDate(a.tanggal)
+      const dateB = parseDate(b.tanggal)
+      return dateB - dateA // terbaru di atas
+    })
+
+    return sortedSales.filter((sale) => {
       const matchTanggal = filters.tanggal
         ? dayjs(sale.tanggal).format("YYYY-MM-DD") === filters.tanggal
         : true;
@@ -40,8 +51,17 @@ export default function SalesPage() {
     });
   }, [sales, filters]);
 
+  if (sales.length === 0) {
+    return (
+      <EmptyState
+        title="Data Penjualan Kosong"
+        description="Belum ada data penjualan yang bisa ditampilkan"
+      />
+    );
+  }
+
   return (
-    <Box>
+    <Box mb={10}>
       <Typography variant="h5">
         Penjualan
       </Typography>

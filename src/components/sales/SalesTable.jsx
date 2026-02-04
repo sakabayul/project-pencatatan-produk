@@ -38,7 +38,8 @@ export default function SalesTable({ sales }) {
           </TableHead>
 
           <TableBody>
-            {sales.map((sale) => {
+            {sales.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+              .map((sale) => {
               const summary = calculateSaleSummary(sale);
 
               return (

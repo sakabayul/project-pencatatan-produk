@@ -1,39 +1,55 @@
-import { Box, Typography, TextField, Grid, IconButton } from '@mui/material'
-import { useState } from 'react'
-import ProductsTable from '@/components/products/ProductsTable'
-import ProductFormModal from '@/components/products/ProductFormModal'
-import { useAppSelector } from '@/app/hooks'
-import { Add } from '@mui/icons-material'
+import { Box, Typography, TextField, Grid, IconButton } from "@mui/material";
+import { useState } from "react";
+import ProductsTable from "@/components/products/ProductsTable";
+import ProductFormModal from "@/components/products/ProductFormModal";
+import { useAppSelector } from "@/app/hooks";
+import { Add } from "@mui/icons-material";
+import EmptyState from "@/components/common/EmptyState";
 
 export default function ProductsPage() {
-  const [open, setOpen] = useState(false)
-  const [selected, setSelected] = useState(null)
-  const products = useAppSelector(state => state.products)
-  const [search, setSearch] = useState('')
-  const [sort, setSort] = useState('ASC')
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const products = useAppSelector((state) => state.products);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("ASC");
 
   const filtered = products
-    .filter(p => p.nama_barang.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) =>
-      sort === 'ASC' ? a.stok - b.stok : b.stok - a.stok
-    )
+    .filter((p) => p.nama_barang.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => (sort === "ASC" ? a.stok - b.stok : b.stok - a.stok));
 
   const handleAdd = () => {
-    setSelected(null)
-    setOpen(true)
-  }
+    setSelected(null);
+    setOpen(true);
+  };
 
   const handleEdit = (product) => {
-    setSelected(product)
-    setOpen(true)
+    setSelected(product);
+    setOpen(true);
+  };
+
+  if (products.length === 0) {
+    return (
+      <>
+        <EmptyState
+          title="Tidak ada produk"
+          description="Silakan tambahkan produk baru untuk memulai."
+          handleAdd={handleAdd}
+        />
+        <ProductFormModal
+          open={open}
+          data={selected}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      </>
+    );
   }
 
   return (
-    <Box>
-      <Typography variant="h5">
-        Data Produk
-      </Typography>
-        
+    <Box mb={10}>
+      <Typography variant="h5">Data Produk</Typography>
+
       {/* SEARCH, SORT, & ADD */}
       <Grid p={2} container spacing={2}>
         <Grid
@@ -49,7 +65,7 @@ export default function ProductsPage() {
         >
           <TextField
             label="Cari Produk"
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </Grid>
 
@@ -69,7 +85,7 @@ export default function ProductsPage() {
             label="Sort Stok"
             fullWidth
             SelectProps={{ native: true }}
-            onChange={e => setSort(e.target.value)}
+            onChange={(e) => setSort(e.target.value)}
           >
             <option value="ASC">Paling Sedikit</option>
             <option value="DESC">Paling Banyak</option>
@@ -84,8 +100,8 @@ export default function ProductsPage() {
               borderRadius: 1, // ⬅️ ini kuncinya
               width: 56,
               height: 56,
-              border: '1px solid',
-              borderColor: 'primary.main'
+              border: "1px solid",
+              borderColor: "primary.main",
             }}
           >
             <Add />
@@ -99,9 +115,9 @@ export default function ProductsPage() {
         open={open}
         data={selected}
         onClose={() => {
-          setOpen(false)
+          setOpen(false);
         }}
       />
     </Box>
-  )
+  );
 }

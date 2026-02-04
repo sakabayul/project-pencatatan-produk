@@ -4,6 +4,7 @@ import GuardsTable from '@/components/guards/GuardsTable'
 import GuardFormModal from '@/components/guards/GuardFormModal'
 import { useAppSelector } from '@/app/hooks'
 import { Add } from '@mui/icons-material'
+import EmptyState from '@/components/common/EmptyState'
 
 export default function GuardsPage() {
   const [open, setOpen] = useState(false)
@@ -26,8 +27,28 @@ export default function GuardsPage() {
     setOpen(true)
   }
 
+  if (guards.length === 0) {
+    return (
+      <>
+        <EmptyState
+          title="Tidak ada data penjaga"
+          description="Silakan tambahkan data penjaga baru untuk memulai."
+          handleAdd={handleAdd}
+        />
+        <GuardFormModal
+          open={open}
+          data={selected}
+          onClose={() => {
+            setOpen(false)
+            setSelected(null)
+          }}
+        />
+      </>
+    )
+  }
+
   return (
-    <Box>
+    <Box mb={10}>
       <Typography variant="h5">
         Data Penjaga
       </Typography>

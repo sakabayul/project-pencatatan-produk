@@ -2,6 +2,7 @@ import {
   Dialog, DialogTitle, DialogContent,
   DialogActions, Button, TextField
 } from '@mui/material'
+import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
 import { addProduct, updateProduct } from '@/features/products/productsSlice'
@@ -52,6 +53,7 @@ export default function ProductFormModal({ open, data, onClose }) {
     } else {
       dispatch(addProduct({
         id: generateId('PRD', products),
+        tanggal: dayjs().format('YYYY-MM-DD / HH:mm'),
         ...payload
       }))
     }
