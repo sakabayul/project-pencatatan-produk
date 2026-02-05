@@ -16,6 +16,7 @@
     "@mui/material": "^7.3.7",
     "@reduxjs/toolkit": "^2.11.2",
     "dayjs": "^1.11.19",
+    "firebase": "^12.8.0",
     "highcharts": "^12.5.0",
     "highcharts-react-official": "^3.2.3",
     "react": "^19.2.0",
