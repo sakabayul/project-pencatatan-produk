@@ -21,11 +21,11 @@ const BestSellerTable = ({ data }) => {
         </TableHead>
 
         <TableBody>
-          {data.map((row) => (
-            <TableRow key={row.product_id}>
-              <TableCell>{row.nama_barang}</TableCell>
-              <TableCell align="right">{row.total_qty}</TableCell>
-              <TableCell align="right">{row.stok}</TableCell>
+          {data.map((row, index) => (
+            <TableRow key={index}>
+              <TableCell>{row.name}</TableCell>
+              <TableCell align="right">{row.totalQty}</TableCell>
+              <TableCell align="right">{row.stock}</TableCell>
             </TableRow>
           ))}
         </TableBody>

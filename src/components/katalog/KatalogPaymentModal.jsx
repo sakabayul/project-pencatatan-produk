@@ -1,57 +1,90 @@
 import {
-  Dialog, DialogTitle, DialogContent,
-  DialogActions, Button, Table, TableBody,
-  TableCell, TableHead, TableRow,
-  TextField, MenuItem, Typography
-} from '@mui/material'
-import dayjs from 'dayjs'
-import { useAppDispatch, useAppSelector } from '@/app/hooks'
-import { addSale } from '@/features/sales/salesSlice'
-import { generateId } from '@/utils/idGenerator'
-import { useState } from 'react'
-import { reduceStock } from '@/features/products/productsSlice'
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  MenuItem,
+  Typography,
+  Alert,
+} from "@mui/material"
+import { useState, useMemo } from "react"
+
+import { useAuth } from "@/app/hooks"
+import { createSale } from "@/services/salesService"
+import { updateProductStock } from "@/services/productService"
 
 export default function KatalogPaymentModal({
-  open, cart, total, onClose, onSuccess
+  open,
+  cart,
+  total,
+  onClose,
+  onSuccess,
+  guards = [],
 }) {
-  const dispatch = useAppDispatch()
-  const guards = useAppSelector(state => state.guards)
-  const sales = useAppSelector(state => state.sales)
+  const { user } = useAuth()
 
   const items = Object.values(cart)
 
-  const [penjaga, setPenjaga] = useState('')
-  const [pembayaran, setPembayaran] = useState('Tunai')
+  const [cashierId, setCashierId] = useState("")
+  const [paymentMethod, setPaymentMethod] = useState("Tunai")
+  const [loading, setLoading] = useState(false)
 
-  const handlePay = () => {
-    // 1️⃣ Simpan penjualan
-    dispatch(addSale({
-      id: generateId('PSO', sales),
-      tanggal: dayjs().format('YYYY-MM-DD / HH:mm'),
-      items: items.map(i => ({
-        ...i,
-        subtotal: i.qty * i.harga_jual
-      })),
-      total,
-      pembayaran,
-      penjaga_id: penjaga.id,
-      penjaga_nama: penjaga.nama
-    }))
+  // ======================
+  // 🚨 CEK STOK
+  // ======================
+  const outOfStockItems = useMemo(() => {
+    return items.filter((item) => item.qty > item.stock)
+  }, [items])
 
-    // 2️⃣ Kurangi stok produk
-    items.forEach(item => {
-      dispatch(reduceStock({
-        product_id: item.product_id,
-        qty: item.qty
-      }))
-    })
+  // ======================
+  // 💳 HANDLE PAY
+  // ======================
+  const handlePay = async () => {
+    if (!user?.workspaceId) return
+    if (!cashierId) return
 
-    onSuccess()
+    try {
+      setLoading(true)
+
+      // 1️⃣ Simpan penjualan
+      await createSale(user.workspaceId, {
+        items: items.map((item) => ({
+          productId: item.product_id,
+          name: item.name,
+          priceSell: item.priceSell,
+          priceBuy: item.priceBuy,
+          qty: item.qty,
+          subtotal: item.qty * item.priceSell,
+        })),
+        total,
+        paymentMethod,
+        cashierId,
+        namePenjaga: guards.find((g) => g.id === cashierId)?.name || "",
+        createdAt: new Date(),
+      })
+
+      // 2️⃣ Update stok produk
+      await Promise.all(
+        items.map((item) =>
+          updateProductStock(item.product_id, item.stock - item.qty)
+        )
+      )
+
+      onSuccess()
+    } catch (err) {
+      console.error("Gagal memproses pembayaran:", err)
+      alert("Terjadi kesalahan saat pembayaran")
+    } finally {
+      setLoading(false)
+    }
   }
-
-  const outOfStockItems = items.filter(
-    item => item.qty > item.stok
-  )
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
@@ -62,17 +95,18 @@ export default function KatalogPaymentModal({
           <Alert severity="warning" sx={{ mb: 2 }}>
             <strong>Stok tidak mencukupi</strong>
             <ul style={{ margin: 8, paddingLeft: 20 }}>
-              {outOfStockItems.map(item => (
+              {outOfStockItems.map((item) => (
                 <li key={item.product_id}>
-                  {item.nama_barang} —
-                  tersedia {item.stok}, diminta {item.qty}
+                  {item.name} — tersedia {item.stock}, diminta {item.qty}
                 </li>
               ))}
             </ul>
-            Silakan kurangi jumlah atau lakukan stok ulang.
           </Alert>
         )}
 
+        {/* ======================
+            🧾 TABLE
+           ====================== */}
         <Table>
           <TableHead>
             <TableRow>
@@ -84,13 +118,13 @@ export default function KatalogPaymentModal({
           </TableHead>
 
           <TableBody>
-            {items.map(item => (
+            {items.map((item) => (
               <TableRow key={item.product_id}>
-                <TableCell>{item.nama_barang}</TableCell>
-                <TableCell>{item.harga_jual}</TableCell>
+                <TableCell>{item.name}</TableCell>
+                <TableCell>{item.priceSell}</TableCell>
                 <TableCell>{item.qty}</TableCell>
                 <TableCell>
-                  {item.qty * item.harga_jual}
+                  {item.qty * item.priceSell}
                 </TableCell>
               </TableRow>
             ))}
@@ -101,32 +135,38 @@ export default function KatalogPaymentModal({
           Total Bayar: Rp {total.toLocaleString()}
         </Typography>
 
+        {/* ======================
+            👮 PENJAGA
+           ====================== */}
         <TextField
+          id="cashier"
+          name="cashier"
           select
           label="Penjaga"
           fullWidth
           margin="dense"
-          value={penjaga.id || ''}
-          onChange={e =>
-            setPenjaga(
-              guards.find(g => g.id === e.target.value)
-            )
-          }
+          value={cashierId}
+          onChange={(e) => setCashierId(e.target.value)}
         >
-          {guards.map(g => (
+          {guards.map((g) => (
             <MenuItem key={g.id} value={g.id}>
-              {g.nama}
+              {g.name}
             </MenuItem>
           ))}
         </TextField>
 
+        {/* ======================
+            💳 PAYMENT
+           ====================== */}
         <TextField
+          id="paymentMethod"
+          name="paymentMethod"
           select
           label="Metode Pembayaran"
           fullWidth
           margin="dense"
-          value={pembayaran}
-          onChange={e => setPembayaran(e.target.value)}
+          value={paymentMethod}
+          onChange={(e) => setPaymentMethod(e.target.value)}
         >
           <MenuItem value="Tunai">Tunai</MenuItem>
           <MenuItem value="QRIS">QRIS</MenuItem>
@@ -135,13 +175,19 @@ export default function KatalogPaymentModal({
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={onClose}>Batal</Button>
+        <Button onClick={onClose} disabled={loading}>
+          Batal
+        </Button>
         <Button
           variant="contained"
-          disabled={outOfStockItems.length > 0 || !penjaga}
+          disabled={
+            loading ||
+            outOfStockItems.length > 0 ||
+            !cashierId
+          }
           onClick={handlePay}
         >
-          Bayar
+          {loading ? "Memproses..." : "Bayar"}
         </Button>
       </DialogActions>
     </Dialog>

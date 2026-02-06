@@ -10,15 +10,18 @@ import { router } from "@/router/AppRouter"
 import theme from "@/theme/muiTheme"
 
 import AppLoader from "@/components/common/AppLoader"
+import AuthProvider from "@/auth/AuthProvider"
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <Provider store={store}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <AppLoader>
-          <RouterProvider router={router} />
-        </AppLoader>
+        <AuthProvider> {/* 🔐 WAJIB */}
+          <AppLoader>
+            <RouterProvider router={router} />
+          </AppLoader>
+        </AuthProvider>
       </ThemeProvider>
     </Provider>
   </React.StrictMode>

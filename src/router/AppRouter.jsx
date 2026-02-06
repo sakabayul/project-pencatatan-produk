@@ -1,22 +1,42 @@
-import { createHashRouter } from "react-router-dom";
-import MainLayout from "@/layouts/MainLayout";
-import SalesPage from "@/pages/SalesPage";
-import ProductsPage from "@/pages/ProductsPage";
-import GuardsPage from "@/pages/GuardsPage";
-import ProductCatalogPage from "@/pages/ProductCatalogPage";
-import ProdukAnalisis from "@/pages/ProdukAnalisis";
-import NotFoundPage from "@/pages/NotFoundPage";
+import { createHashRouter } from "react-router-dom"
+
+import MainLayout from "@/layouts/MainLayout"
+import PublicLayout from "@/layouts/PublicLayout"
+
+import LoginPage from "@/pages/LoginPage"
+import SalesPage from "@/pages/SalesPage"
+import ProductsPage from "@/pages/ProductsPage"
+import GuardsPage from "@/pages/GuardsPage"
+import ProductsCatalogPage from "@/pages/ProductsCatalogPage"
+import ProductsAnalisisPage from "@/pages/ProductsAnalisisPage"
+import NotFoundPage from "@/pages/NotFoundPage"
+
+import RequireAuth from "@/auth/RequireAuth"
 
 export const router = createHashRouter([
+  // 🔓 PUBLIC (TANPA NAVBAR)
   {
-    element: <MainLayout />,
+    element: <PublicLayout />,
     children: [
-      { path: "/", element: <SalesPage /> },
-      { path: "/analysis", element: <ProdukAnalisis /> },
-      { path: "/products", element: <ProductsPage /> },
-      { path: "/guards", element: <GuardsPage /> },
-      { path: "/catalog", element: <ProductCatalogPage /> },
-      { path: "*", element: <NotFoundPage /> },
+      { path: "/login", element: <LoginPage /> },
     ],
   },
-]);
+
+  // 🔐 PRIVATE (DENGAN NAVBAR)
+  {
+    element: (
+      <RequireAuth>
+        <MainLayout />
+      </RequireAuth>
+    ),
+    children: [
+      { path: "/", element: <SalesPage /> },
+      { path: "/analysis", element: <ProductsAnalisisPage /> },
+      { path: "/products", element: <ProductsPage /> },
+      { path: "/guards", element: <GuardsPage /> },
+      { path: "/catalog", element: <ProductsCatalogPage /> },
+    ],
+  },
+
+  { path: "*", element: <NotFoundPage /> },
+])

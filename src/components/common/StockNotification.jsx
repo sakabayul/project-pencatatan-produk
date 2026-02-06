@@ -5,23 +5,38 @@ import {
   MenuItem,
   Typography,
   Box,
-  Divider
-} from '@mui/material'
+  Divider,
+  useTheme,
+  useMediaQuery
+} from "@mui/material";
 import NotificationsIcon from "@mui/icons-material/Notifications";
-import { useState, useMemo } from "react";
-import { useAppSelector } from "@/app/hooks";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/app/hooks";
+import { listenProducts } from "@/services/productService";
 
 export default function StockNotification() {
-  const products = useAppSelector(state => state.products)
-  const [anchorEl, setAnchorEl] = useState(null)
+  const { user } = useAuth();
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [products, setProducts] = useState([]);
 
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"))
+
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const unsub = listenProducts(user.workspaceId, setProducts);
+    return () => unsub();
+  }, [user?.workspaceId]);
+
+  // 🔁 LOGIC SAMA PERSIS SEPERTI SEBELUMNYA
   const notifications = useMemo(() => {
-    return products.filter(p => p.stok < 5)
-  }, [products])
+    return products.filter(p => p.stock < 5);
+  }, [products]);
 
-  const hasCritical = notifications.some(p => p.stok === 0)
+  const hasCritical = notifications.some(p => p.stock === 0);
 
-  if (notifications.length === 0) return null
+  if (notifications.length === 0) return null;
 
   return (
     <>
@@ -53,42 +68,49 @@ export default function StockNotification() {
 
         <Divider />
 
-        {notifications.map(item => {
-          const isOut = item.stok === 0
+        <Box
+          sx={{
+            maxHeight: isMobile ? 320 : "unset",
+            overflowY: isMobile ? "auto" : "visible",
+          }}
+        >
+          {notifications.map(item => {
+            const isOut = item.stock === 0
 
-          return (
-            <MenuItem
-              key={item.id}
-              sx={{ alignItems: 'flex-start', py: 1.5 }}
-            >
-              <Box>
-                <Typography fontWeight={600}>
-                  {item.nama_barang}
-                </Typography>
+            return (
+              <MenuItem
+                key={item.id}
+                sx={{ alignItems: 'flex-start', py: 1.5 }}
+              >
+                <Box>
+                  <Typography fontWeight={600}>
+                    {item.name}
+                  </Typography>
 
-                <Typography
-                  variant="body2"
-                  sx={{
-                    color: isOut ? 'error.main' : 'warning.main',
-                    fontWeight: 600
-                  }}
-                >
-                  {isOut ? 'Stok Habis' : 'Stok Menipis'} ({item.stok})
-                </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: isOut ? 'error.main' : 'warning.main',
+                      fontWeight: 600
+                    }}
+                  >
+                    {isOut ? 'Stok Habis' : 'Stok Menipis'} ({item.stock})
+                  </Typography>
 
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ whiteSpace: 'normal' }}
-                >
-                  {isOut
-                    ? 'Produk ini tidak dapat dijual. Segera lakukan pembelian ulang agar penjualan tidak terhenti.'
-                    : 'Stok hampir habis. Disarankan melakukan restok dalam waktu dekat untuk menjaga kelancaran penjualan.'}
-                </Typography>
-              </Box>
-            </MenuItem>
-          )
-        })}
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ whiteSpace: 'normal' }}
+                  >
+                    {isOut
+                      ? 'Produk ini tidak dapat dijual. Segera lakukan pembelian ulang agar penjualan tidak terhenti.'
+                      : 'Stok hampir habis. Disarankan melakukan restok dalam waktu dekat untuk menjaga kelancaran penjualan.'}
+                  </Typography>
+                </Box>
+              </MenuItem>
+            )
+          })}
+        </Box>
 
         <Divider />
 

@@ -4,57 +4,87 @@ export const parseDate = (dateString) => {
   return dayjs(dateString, 'YYYY-MM-DD HH:mm')
 }
 
+export const parseDate2 = (value) => {
+  if (!value) return null;
+
+  // Firestore Timestamp
+  if (value.seconds) {
+    return dayjs.unix(value.seconds);
+  }
+
+  // fallback (jaga-jaga)
+  return dayjs(value);
+};
+
 export const filterSalesByRange = (sales, rangeInDays) => {
-  if (rangeInDays === 'all') return sales
+  if (rangeInDays === "all") return sales;
 
-  const now = dayjs()
-  const startDate = now.subtract(rangeInDays, 'day')
+  const startDate = dayjs().subtract(rangeInDays, "day");
 
-  return sales.filter(sale => {
-    const saleDate = parseDate(sale.tanggal)
-    return saleDate.isAfter(startDate)
-  })
-}
+  return sales.filter((sale) => {
+    const saleDate = parseDate2(sale.createdAt);
+
+    // ⛔ JANGAN LANJUT JIKA NULL
+    if (!saleDate || !saleDate.isValid()) return false;
+
+    return saleDate.isAfter(startDate);
+  });
+};
 
 export const groupSalesByDate = (sales) => {
   return sales.reduce((acc, sale) => {
-    const dateKey = parseDate(sale.tanggal).format('YYYY-MM-DD')
+    const dateObj = parseDate2(sale.createdAt);
+
+    // ⛔ skip data rusak
+    if (!dateObj || !dateObj.isValid()) return acc;
+
+    const dateKey = dateObj.format("YYYY-MM-DD");
 
     if (!acc[dateKey]) {
-      acc[dateKey] = []
+      acc[dateKey] = [];
     }
 
-    acc[dateKey].push(sale)
-    return acc
-  }, {})
-}
+    acc[dateKey].push(sale);
+    return acc;
+  }, {});
+};
 
 export const calculateDailyRevenue = (sales) => {
-  const grouped = groupSalesByDate(sales)
+  const grouped = groupSalesByDate(sales);
 
-  return Object.keys(grouped).map(date => ({
-    date,
-    value: grouped[date].reduce((sum, sale) => sum + sale.total, 0)
-  }))
-}
+  return Object.entries(grouped)
+    .sort(([a], [b]) => a.localeCompare(b)) // urut tanggal
+    .map(([date, salesInDay]) => ({
+      date,
+      value: salesInDay.reduce(
+        (sum, sale) => sum + (sale.total || 0),
+        0
+      ),
+    }));
+};
 
 export const calculateDailyTransactions = (sales) => {
-  const grouped = groupSalesByDate(sales)
+  const grouped = groupSalesByDate(sales);
 
-  return Object.keys(grouped).map(date => ({
-    date,
-    value: grouped[date].length
-  }))
-}
+  return Object.entries(grouped)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, salesInDay]) => ({
+      date,
+      value: salesInDay.length,
+    }));
+};
 
 export const calculateRevenueLast48Hours = (sales) => {
-  const now = dayjs()
-  const start = now.subtract(48, 'hour')
+  const now = dayjs();
+  const start = now.subtract(48, "hour");
 
   return sales
-    .filter(sale => parseDate(sale.tanggal).isAfter(start))
-    .reduce((sum, sale) => sum + sale.total, 0)
-}
+    .filter((sale) => {
+      const saleDate = parseDate2(sale.createdAt);
+      return saleDate && saleDate.isAfter(start);
+    })
+    .reduce((sum, sale) => sum + (sale.total || 0), 0);
+};
 
 export const calculateTransactionsPerHour = (sales) => {
   const now = dayjs().startOf('hour')
@@ -64,7 +94,7 @@ export const calculateTransactionsPerHour = (sales) => {
 
   // 1️⃣ Hitung transaksi yang ADA
   sales.forEach((sale) => {
-    const date = parseDate(sale.tanggal)
+    const date = parseDate2(sale.createdAt)
     if (date.isBefore(start) || date.isAfter(now)) return
 
     const hourKey = date.startOf('hour').format('YYYY-MM-DD HH')
@@ -98,33 +128,58 @@ export const calculateTransactionsPerHour = (sales) => {
   return result
 }
 
-export const calculateBestSellerProducts = (sales, products, limit = 5) => {
-  const productMap = {}
+export const calculateBestSellerProducts = (
+  sales,
+  products,
+  limit = 5
+) => {
+  const productMap = {};
 
-  sales.forEach(sale => {
-    sale.items.forEach(item => {
-      if (!productMap[item.product_id]) {
-        productMap[item.product_id] = {
-          product_id: item.product_id,
-          nama_barang: item.nama_barang,
-          total_qty: 0,
-        }
+  sales.forEach((sale) => {
+    if (!Array.isArray(sale.items)) return;
+
+    sale.items.forEach((item) => {
+      if (!item.productId) return;
+
+      if (!productMap[item.productId]) {
+        productMap[item.productId] = {
+          productId: item.productId,
+          name: item.name,
+          totalQty: 0,
+        };
       }
-      productMap[item.product_id].total_qty += item.qty
-    })
-  })
+
+      productMap[item.productId].totalQty += item.qty;
+    });
+  });
 
   return Object.values(productMap)
-    .map(product => {
-      const stock = products.find(p => p.id === product.product_id)?.stok || 0
-      return { ...product, stok: stock }
+    .map((soldProduct) => {
+      const product = products.find(
+        (p) => p.id === soldProduct.productId
+      );
+
+      return {
+        productId: soldProduct.productId,
+        name: soldProduct.name,
+        totalQty: soldProduct.totalQty,
+        stock: product?.stock ?? 0,
+        priceSell: product?.priceSell ?? 0,
+      };
     })
-    .sort((a, b) => b.total_qty - a.total_qty)
-    .slice(0, limit)
-}
+    .sort((a, b) => b.totalQty - a.totalQty)
+    .slice(0, limit);
+};
+
 
 export const getLatestProducts = (products, limit = 5) => {
   return [...products]
-    .sort((a, b) => parseDate(b.tanggal) - parseDate(a.tanggal))
-    .slice(0, limit)
-}
+    .filter(p => p.createdAt) // safety
+    .sort((a, b) => {
+      const timeA = a.createdAt.seconds * 1000;
+      const timeB = b.createdAt.seconds * 1000;
+      return timeB - timeA; // terbaru di atas
+    })
+    .slice(0, limit);
+};
+

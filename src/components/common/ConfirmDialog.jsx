@@ -8,7 +8,7 @@ import {
 } from '@mui/material'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 
-export default function DeleteConfirmDialog({
+export default function ConfirmDialog({
   open,
   title = 'Hapus Data',
   description = 'Apakah kamu yakin ingin menghapus data ini?',
@@ -41,14 +41,14 @@ export default function DeleteConfirmDialog({
 
       <DialogActions>
         <Button onClick={onCancel}>
-          Batal
+          Tidak
         </Button>
         <Button
           variant="contained"
           color="error"
           onClick={onConfirm}
         >
-          Hapus
+          Ya
         </Button>
       </DialogActions>
     </Dialog>

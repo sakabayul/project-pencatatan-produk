@@ -22,8 +22,8 @@ const LatestProductTable = ({ data }) => {
         <TableBody>
           {data.map((product) => (
             <TableRow key={product.id}>
-              <TableCell>{product.nama_barang}</TableCell>
-              <TableCell align="right">{product.stok}</TableCell>
+              <TableCell>{product.name}</TableCell>
+              <TableCell align="right">{product.stock}</TableCell>
             </TableRow>
           ))}
         </TableBody>

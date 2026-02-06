@@ -3,55 +3,73 @@ import {
   DialogActions, Button, TextField
 } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { useAppDispatch, useAppSelector } from '@/app/hooks'
-import { addGuard, updateGuard } from '@/features/guards/guardsSlice'
-import { generateId } from '@/utils/idGenerator'
+import { addGuard, updateGuard } from '@/services/guardService'
+import { useAuth } from '@/app/hooks'
 
 const EMPTY_FORM = {
-  nama: '',
-  no_hp: ''
+  name: '',
+  phone: ''
 }
 
 export default function GuardFormModal({ open, data, onClose }) {
-  const dispatch = useAppDispatch()
-  const guards = useAppSelector(state => state.guards)
-
+  const { user } = useAuth()
+  const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
 
-  // 🔥 INIT FORM SAAT MODAL DIBUKA / EDIT
+  // ======================
+  // 🔥 INIT FORM
+  // ======================
   useEffect(() => {
     if (!open) return
 
     if (data) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm({
-        nama: data.nama ?? '',
-        no_hp: data.no_hp ?? ''
+        name: data.name ?? "",
+        phone: data.phone ?? "",
       })
     } else {
       setForm(EMPTY_FORM)
     }
   }, [open, data])
 
-  const handleSubmit = () => {
-    if (!form.nama) return alert('Nama wajib diisi')
-
-    if (data) {
-      // MODE EDIT
-      dispatch(updateGuard({
-        ...data,
-        ...form
-      }))
-    } else {
-      // MODE ADD
-      dispatch(addGuard({
-        id: generateId('PJG', guards),
-        ...form,
-        aktif: true
-      }))
+  // ======================
+  // 🚀 SUBMIT
+  // ======================
+  const handleSubmit = async () => {
+    if (!form.name) {
+      alert("Nama wajib diisi")
+      return
     }
 
-    onClose()
+    if (!user?.workspaceId) {
+      alert("Workspace tidak ditemukan")
+      return
+    }
+
+    try {
+      setLoading(true)
+
+      if (data) {
+        // ✏️ EDIT
+        await updateGuard(data.id, {
+          ...form,
+          updatedAt: new Date(),
+        })
+      } else {
+        // ➕ ADD
+        await addGuard(user.workspaceId, {
+          ...form,
+          active: true,
+        })
+      }
+
+      onClose()
+    } catch (err) {
+      console.error("Gagal simpan penjaga:", err)
+      alert("Gagal menyimpan data")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -65,9 +83,9 @@ export default function GuardFormModal({ open, data, onClose }) {
           label="Nama Penjaga"
           fullWidth
           margin="dense"
-          value={form.nama}
+          value={form.name}
           onChange={e =>
-            setForm({ ...form, nama: e.target.value })
+            setForm({ ...form, name: e.target.value })
           }
         />
 
@@ -75,17 +93,17 @@ export default function GuardFormModal({ open, data, onClose }) {
           label="No HP"
           fullWidth
           margin="dense"
-          value={form.no_hp}
+          value={form.phone}
           onChange={e =>
-            setForm({ ...form, no_hp: e.target.value })
+            setForm({ ...form, phone: e.target.value })
           }
         />
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={onClose}>Batal</Button>
-        <Button variant="contained" onClick={handleSubmit}>
-          Simpan
+        <Button onClick={onClose} disabled={loading}>Batal</Button>
+        <Button variant="contained" onClick={handleSubmit} disabled={loading}>
+          {loading ? "Menyimpan..." : "Simpan"}
         </Button>
       </DialogActions>
     </Dialog>

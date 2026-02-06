@@ -3,8 +3,8 @@ export const calculateSaleSummary = (sale) => {
   let totalJual = 0
 
   sale.items.forEach(item => {
-    totalAsli += item.harga_asli * item.qty
-    totalJual += item.harga_jual * item.qty
+    totalAsli += item.priceBuy * item.qty
+    totalJual += item.priceSell * item.qty
   })
 
   return {

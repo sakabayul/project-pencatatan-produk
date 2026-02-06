@@ -4,13 +4,10 @@ import {
 } from '@mui/material'
 import { Edit, Delete } from '@mui/icons-material'
 import { useState } from 'react'
-import { useAppDispatch } from '@/app/hooks'
-import { deleteGuard } from '@/features/guards/guardsSlice'
-import DeleteConfirmDialog from '@/components/common/DeleteConfirmDialog'
+import { deleteGuard } from '@/services/guardService'
+import ConfirmDialog from '@/components/common/ConfirmDialog'
 
 export default function GuardsTable({ onEdit, filtered }) {
-  const dispatch = useAppDispatch()
-  
   const [deleteId, setDeleteId] = useState(null)
 
   return (
@@ -27,8 +24,8 @@ export default function GuardsTable({ onEdit, filtered }) {
         <TableBody>
           {filtered.map(g => (
             <TableRow key={g.id}>
-              <TableCell>{g.nama}</TableCell>
-              <TableCell>{g.no_hp}</TableCell>
+              <TableCell>{g.name}</TableCell>
+              <TableCell>{g.phone}</TableCell>
               <TableCell align="center">
                 <IconButton color="primary" onClick={() => onEdit(g)}>
                   <Edit />
@@ -43,13 +40,13 @@ export default function GuardsTable({ onEdit, filtered }) {
         </TableBody>
       </Table>
 
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={Boolean(deleteId)}
         title="Hapus Penjaga"
-        description={`Hapus penjaga ${filtered.find(g => g.id === deleteId)?.nama}?`}
+        description={`Hapus penjaga ${filtered.find(g => g.id === deleteId)?.name}?`}
         onCancel={() => setDeleteId(null)}
         onConfirm={() => {
-          dispatch(deleteGuard(deleteId))
+          deleteGuard(deleteId)
           setDeleteId(null)
         }}
       />

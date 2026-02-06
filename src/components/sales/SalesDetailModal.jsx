@@ -4,14 +4,15 @@ import {
   TableHead, TableRow, Button,
   TableFooter, TableContainer
 } from '@mui/material'
+import dayjs from 'dayjs'
 
 export default function SalesDetailModal({ open, data, onClose }) {
   if (!data) return null
 
   const totals = data.items.reduce(
     (acc, item) => {
-      const subtotal = item.harga_jual * item.qty
-      const totalAsli = item.harga_asli * item.qty
+      const subtotal = item.priceSell * item.qty
+      const totalAsli = item.priceBuy * item.qty
       const laba = subtotal - totalAsli
 
       acc.totalAsli += totalAsli
@@ -32,7 +33,7 @@ export default function SalesDetailModal({ open, data, onClose }) {
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>
-        Detail Penjualan ({data.tanggal})
+        Detail Penjualan ({dayjs(data.createdAt.toDate()).format("DD/MM/YYYY, HH:mm")})
       </DialogTitle>
 
       <DialogContent>
@@ -49,18 +50,18 @@ export default function SalesDetailModal({ open, data, onClose }) {
             </TableHead>
 
             <TableBody>
-              {data.items.map(item => (
-                <TableRow key={item.product_id}>
-                  <TableCell>{item.nama_barang}</TableCell>
+              {data.items.map((item, index) => (
+                <TableRow key={index}>
+                  <TableCell>{item.name}</TableCell>
                   <TableCell>
-                    Rp {item.harga_asli.toLocaleString()}
+                    Rp {item.priceBuy.toLocaleString()}
                   </TableCell>
                   <TableCell>
-                    Rp {item.harga_jual.toLocaleString()}
+                    Rp {item.priceSell.toLocaleString()}
                   </TableCell>
                   <TableCell>{item.qty}</TableCell>
                   <TableCell>
-                    Rp {((item.harga_jual - item.harga_asli) * item.qty).toLocaleString()}
+                    Rp {((item.priceSell - item.priceBuy) * item.qty).toLocaleString()}
                   </TableCell>
                 </TableRow>
               ))}

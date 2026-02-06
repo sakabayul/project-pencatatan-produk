@@ -1,70 +1,80 @@
 import {
-  Dialog, DialogTitle, DialogContent,
-  DialogActions, Button, TextField
-} from '@mui/material'
-import dayjs from 'dayjs'
-import { useEffect, useState } from 'react'
-import { useAppDispatch, useAppSelector } from '@/app/hooks'
-import { addProduct, updateProduct } from '@/features/products/productsSlice'
-import { generateId } from '@/utils/idGenerator'
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  TextField,
+} from "@mui/material";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/app/hooks";
+import {
+  createProduct,
+  updateProductById,
+} from "@/services/productService";
 
 const EMPTY_FORM = {
-  nama_barang: '',
-  harga_asli: '',
-  harga_jual: '',
-  stok: ''
-}
+  name: "",
+  priceBuy: "",
+  priceSell: "",
+  stock: "",
+};
 
 export default function ProductFormModal({ open, data, onClose }) {
-  const dispatch = useAppDispatch()
-  const products = useAppSelector(state => state.products)
+  const { user } = useAuth();
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [loading, setLoading] = useState(false);
 
-  const [form, setForm] = useState(EMPTY_FORM)
-
-  // 🔥 INIT FORM SAAT MODAL DIBUKA / DATA BERUBAH
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
 
     if (data) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm({
-        nama_barang: data.nama_barang ?? '',
-        harga_asli: String(data.harga_asli ?? ''),
-        harga_jual: String(data.harga_jual ?? ''),
-        stok: String(data.stok ?? '')
-      })
+        name: data.name ?? "",
+        priceBuy: String(data.priceBuy ?? ""),
+        priceSell: String(data.priceSell ?? ""),
+        stock: String(data.stock ?? ""),
+      });
     } else {
-      setForm(EMPTY_FORM)
+      setForm(EMPTY_FORM);
     }
-  }, [open, data])
+  }, [open, data]);
 
-  const handleSubmit = () => {
-    if (!form.nama_barang) return alert('Nama wajib diisi')
+  const handleSubmit = async () => {
+    if (!form.name) return alert("Nama produk wajib diisi");
+    if (!user?.workspaceId) return alert("Workspace tidak ditemukan");
 
     const payload = {
-      ...form,
-      harga_asli: Number(form.harga_asli),
-      harga_jual: Number(form.harga_jual),
-      stok: Number(form.stok)
-    }
+      name: form.name,
+      priceBuy: Number(form.priceBuy),
+      priceSell: Number(form.priceSell),
+      stock: Number(form.stock),
+    };
 
-    if (data) {
-      dispatch(updateProduct({ ...data, ...payload }))
-    } else {
-      dispatch(addProduct({
-        id: generateId('PRD', products),
-        tanggal: dayjs().format('YYYY-MM-DD / HH:mm'),
-        ...payload
-      }))
-    }
+    try {
+      setLoading(true);
 
-    onClose()
-  }
+      if (data?.id) {
+        // UPDATE
+        await updateProductById(data.id, payload);
+      } else {
+        // CREATE
+        await createProduct(user.workspaceId, payload);
+      }
+
+      onClose();
+    } catch (err) {
+      console.error("Gagal simpan produk:", err);
+      alert("Gagal menyimpan produk");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth>
       <DialogTitle>
-        {data ? 'Edit Produk' : 'Tambah Produk'}
+        {data ? "Edit Produk" : "Tambah Produk"}
       </DialogTitle>
 
       <DialogContent>
@@ -72,10 +82,8 @@ export default function ProductFormModal({ open, data, onClose }) {
           label="Nama Barang"
           fullWidth
           margin="dense"
-          value={form.nama_barang}
-          onChange={e =>
-            setForm({ ...form, nama_barang: e.target.value })
-          }
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
 
         <TextField
@@ -83,9 +91,9 @@ export default function ProductFormModal({ open, data, onClose }) {
           type="number"
           fullWidth
           margin="dense"
-          value={form.harga_asli}
-          onChange={e =>
-            setForm({ ...form, harga_asli: e.target.value })
+          value={form.priceBuy}
+          onChange={(e) =>
+            setForm({ ...form, priceBuy: e.target.value })
           }
         />
 
@@ -94,9 +102,9 @@ export default function ProductFormModal({ open, data, onClose }) {
           type="number"
           fullWidth
           margin="dense"
-          value={form.harga_jual}
-          onChange={e =>
-            setForm({ ...form, harga_jual: e.target.value })
+          value={form.priceSell}
+          onChange={(e) =>
+            setForm({ ...form, priceSell: e.target.value })
           }
         />
 
@@ -105,19 +113,25 @@ export default function ProductFormModal({ open, data, onClose }) {
           type="number"
           fullWidth
           margin="dense"
-          value={form.stok}
-          onChange={e =>
-            setForm({ ...form, stok: e.target.value })
+          value={form.stock}
+          onChange={(e) =>
+            setForm({ ...form, stock: e.target.value })
           }
         />
       </DialogContent>
 
       <DialogActions>
-        <Button onClick={onClose}>Batal</Button>
-        <Button variant="contained" onClick={handleSubmit}>
-          Simpan
+        <Button onClick={onClose} disabled={loading}>
+          Batal
+        </Button>
+        <Button
+          variant="contained"
+          onClick={handleSubmit}
+          disabled={loading}
+        >
+          {loading ? "Menyimpan..." : "Simpan"}
         </Button>
       </DialogActions>
     </Dialog>
-  )
+  );
 }

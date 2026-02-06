@@ -7,7 +7,7 @@ import {
 import { useState } from "react";
 import { useAppDispatch } from "@/app/hooks";
 import { deleteProduct } from "@/features/products/productsSlice";
-import DeleteConfirmDialog from "@/components/common/DeleteConfirmDialog";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 
 export default function KatalogTable({ filtered, cart, setCart, addToCart, updateQty }) {
   const dispatch = useAppDispatch();
@@ -64,42 +64,42 @@ export default function KatalogTable({ filtered, cart, setCart, addToCart, updat
 
               return (
                 <TableRow key={p.id}>
-                  <TableCell>{p.nama_barang}</TableCell>
+                  <TableCell>{p.name}</TableCell>
 
                   <TableCell>
                     <TextField
                       type="number"
                       size="small"
-                      value={cartItem?.harga_jual ?? p.harga_jual}
+                      value={cartItem?.priceSell ?? p.priceSell}
                       onChange={(e) =>
                         setCart((prev) => ({
                           ...prev,
                           [p.id]: {
                             ...(prev[p.id] || {
                               product_id: p.id,
-                              nama_barang: p.nama_barang,
-                              harga_asli: p.harga_asli,
-                              stok: p.stok,
+                              name: p.name,
+                              priceBuy: p.priceBuy,
+                              stock: p.stock,
                               qty: 1,
                             }),
-                            harga_jual: Number(e.target.value),
+                            priceSell: Number(e.target.value),
                           },
                         }))
                       }
                     />
                   </TableCell>
 
-                  <TableCell align="center">{p.stok}</TableCell>
+                  <TableCell align="center">{p.stock}</TableCell>
 
                   <TableCell align="center">
                     {!cartItem ? (
                       <Button
                         variant="contained"
                         onClick={() => addToCart(p)}
-                        disabled={p.stok === 0}
+                        disabled={p.stock === 0}
                         sx={{py:"11px"}}
                       >
-                        {p.stok === 0 ? "Stok Habis" : "Tambah"}
+                        {p.stock === 0 ? "Stok Habis" : "Tambah"}
                       </Button>
                     ) : (
                       <>
@@ -118,14 +118,14 @@ export default function KatalogTable({ filtered, cart, setCart, addToCart, updat
 
                           <Tooltip
                             title={
-                              cartItem.qty >= p.stok ? "Stok tidak mencukupi" : ""
+                              cartItem.qty >= p.stock ? "Stok tidak mencukupi" : ""
                             }
                           >
                             <span>
                               <Button
                                 size="small"
                                 sx={{fontSize: "20px"}}
-                                disabled={cartItem.qty >= p.stok}
+                                disabled={cartItem.qty >= p.stock}
                                 onClick={() => updateQty(p.id, cartItem.qty + 1)}
                               >
                                 +
@@ -133,9 +133,9 @@ export default function KatalogTable({ filtered, cart, setCart, addToCart, updat
                             </span>
                           </Tooltip>
                         </Box>
-                        {cartItem.qty >= p.stok && (
+                        {cartItem.qty >= p.stock && (
                           <Typography variant="caption" color="warning.main">
-                            ⚠ Stok tinggal {p.stok}. Silakan restok.
+                            ⚠ Stok tinggal {p.stock}. Silakan restok.
                           </Typography>
                         )}
                       </>
@@ -160,10 +160,10 @@ export default function KatalogTable({ filtered, cart, setCart, addToCart, updat
         }}
       />
 
-      <DeleteConfirmDialog
+      <ConfirmDialog
         open={Boolean(deleteId)}
         title="Hapus Produk"
-        description={`Hapus produk ${filtered.find((p) => p.id === deleteId)?.nama_barang}?`}
+        description={`Hapus produk ${filtered.find((p) => p.id === deleteId)?.name}?`}
         onCancel={() => setDeleteId(null)}
         onConfirm={() => {
           dispatch(deleteProduct(deleteId));
