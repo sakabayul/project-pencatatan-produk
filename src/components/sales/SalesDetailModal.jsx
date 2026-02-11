@@ -1,108 +1,216 @@
 import {
-  Dialog, DialogTitle, DialogContent,
-  Table, TableBody, TableCell,
-  TableHead, TableRow, Button,
-  TableFooter, TableContainer
-} from '@mui/material'
-import dayjs from 'dayjs'
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TableContainer,
+  Typography,
+  Box,
+  Divider,
+  Button,
+  Chip,
+} from "@mui/material";
+import { useState } from "react";
+import { parseDateHour } from "@/utils/helper";
+import { deleteSaleById } from "@/services/salesService";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 
-export default function SalesDetailModal({ open, data, onClose }) {
-  if (!data) return null
+export default function SalesDetailModal({
+  open,
+  data,
+  onClose,
+  setFeedback
+}) {
+  const [openConfirm, setOpenConfirm] = useState(false);
+
+  if (!data) return null;
 
   const totals = data.items.reduce(
     (acc, item) => {
-      const subtotal = item.priceSell * item.qty
-      const totalAsli = item.priceBuy * item.qty
-      const laba = subtotal - totalAsli
+      const subtotal = item.priceSell * item.qty;
+      const modal = item.priceBuy * item.qty;
+      const laba = subtotal - modal;
 
-      acc.totalAsli += totalAsli
-      acc.totalJual += subtotal
-      acc.totalSubtotal += subtotal
-      acc.totalLaba += laba
+      acc.totalItem += item.qty;
+      acc.totalModal += modal;
+      acc.totalJual += subtotal;
+      acc.totalLaba += laba;
 
-      return acc
+      return acc;
     },
     {
-      totalAsli: 0,
+      totalItem: 0,
+      totalModal: 0,
       totalJual: 0,
-      totalSubtotal: 0,
-      totalLaba: 0
+      totalLaba: 0,
+    },
+  );
+
+  const isProfit = totals.totalLaba >= 0;
+
+  const handleDelete = async () => {
+    try {
+      await deleteSaleById(data.id);
+      onClose()
+      setFeedback({
+        open: true,
+        status: "success",
+        message: "Data berhasil dihapus!",
+      });
+    } catch (err) {
+      setFeedback({
+        open: true,
+        status: "error",
+        message: `Gagal menghapus data!`,
+      });
+      console.error("Gagal hapus penjualan:", err);
     }
-  )
+  };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>
-        Detail Penjualan ({dayjs(data.createdAt.toDate()).format("DD/MM/YYYY, HH:mm")})
-      </DialogTitle>
+    <>
+      <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+        {/* ================= HEADER ================= */}
+        <DialogTitle>
+          <Typography variant="h6" fontWeight={600} component="div">
+            Detail Penjualan
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {parseDateHour(data.createdAt)}
+          </Typography>
+        </DialogTitle>
 
-      <DialogContent>
-        <TableContainer>
-          <Table sx={{ minWidth: 600 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nama Barang</TableCell>
-                <TableCell>Harga Asli</TableCell>
-                <TableCell>Harga Jual</TableCell>
-                <TableCell>Qty</TableCell>
-                <TableCell>Laba = (HA - HJ) x Q</TableCell>
-              </TableRow>
-            </TableHead>
+        <DialogContent>
+          {/* ================= INFO TRANSAKSI ================= */}
+          <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
+            <Chip label={`Pembayaran: ${data.paymentMethod}`} />
+            <Chip label={`Penjaga: ${data.namePenjaga}`} />
+            <Chip label={`Total Item: ${totals.totalItem}`} />
+          </Box>
 
-            <TableBody>
-              {data.items.map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell>{item.name}</TableCell>
-                  <TableCell>
-                    Rp {item.priceBuy.toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    Rp {item.priceSell.toLocaleString()}
-                  </TableCell>
-                  <TableCell>{item.qty}</TableCell>
-                  <TableCell>
-                    Rp {((item.priceSell - item.priceBuy) * item.qty).toLocaleString()}
-                  </TableCell>
+          {/* ================= RINGKASAN ================= */}
+          <Box
+            display="grid"
+            gridTemplateColumns="repeat(auto-fit, minmax(200px, 1fr))"
+            gap={2}
+            mb={3}
+          >
+            <SummaryBox label="Total Modal" value={totals.totalModal} />
+            <SummaryBox label="Total Penjualan" value={totals.totalJual} />
+            <SummaryBox
+              label="Total Laba"
+              value={totals.totalLaba}
+              color={isProfit ? "success.main" : "error.main"}
+            />
+          </Box>
+
+          <Divider sx={{ mb: 2 }} />
+
+          {/* ================= TABLE PRODUK ================= */}
+          <TableContainer>
+            <Table sx={{ minWidth: 500 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Produk</TableCell>
+                  <TableCell>Harga</TableCell>
+                  <TableCell align="center">Qty</TableCell>
+                  <TableCell align="right">Subtotal</TableCell>
+                  <TableCell align="right">Laba</TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
+              </TableHead>
 
-            <TableFooter>
-              <TableRow>
-                <TableCell colSpan={1} sx={{ fontWeight: 'bold' }}>
-                  TOTAL
-                </TableCell>
+              <TableBody>
+                {data.items.map((item, index) => {
+                  const laba = (item.priceSell - item.priceBuy) * item.qty;
 
-                <TableCell sx={{ fontWeight: 'bold' }}>
-                  Rp {totals.totalAsli.toLocaleString()}
-                </TableCell>
+                  return (
+                    <TableRow key={index}>
+                      <TableCell>{item.name}</TableCell>
+                      <TableCell>
+                        <Typography fontWeight={600}>
+                          Rp {item.priceSell.toLocaleString("id-ID")}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Modal: Rp {item.priceBuy.toLocaleString("id-ID")}
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="center">{item.qty}</TableCell>
+                      <TableCell align="right">
+                        <Typography fontWeight={600}>
+                          Rp {(item.priceSell * item.qty).toLocaleString("id-ID")}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Modal: Rp {(item.priceBuy * item.qty).toLocaleString("id-ID")}
+                        </Typography>
+                      </TableCell>
+                      <TableCell
+                        align="right"
+                        sx={{
+                          color: laba >= 0 ? "success.main" : "error.main",
+                          fontWeight: 600,
+                        }}
+                      >
+                        <Typography fontWeight={600}>
+                          Rp {laba.toLocaleString()}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </DialogContent>
 
+        {/* ================= ACTION ================= */}
+        <DialogActions sx={{ display:"flex", justifyContent: "space-between", p: "20px" }}>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => {
+              setOpenConfirm(true);
+            }}
+          >
+            Hapus
+          </Button>
 
-                <TableCell sx={{ fontWeight: 'bold' }}>
-                  Rp {totals.totalSubtotal.toLocaleString()}
-                </TableCell>
-                <TableCell />
-                <TableCell
-                  sx={{
-                    fontWeight: 'bold',
-                    color: totals.totalLaba < 0 ? 'error.main' : 'success.main'
-                  }}
-                >
-                  Rp {totals.totalLaba.toLocaleString()}
-                </TableCell>
-              </TableRow>
-            </TableFooter>
-          </Table>
-        </TableContainer>
+          <Button onClick={onClose} variant="contained">
+            Tutup
+          </Button>
+        </DialogActions>
+      </Dialog>
 
-        <Button
-          sx={{ mt: 2 }}
-          variant="contained"
-          onClick={onClose}
-        >
-          Tutup
-        </Button>
-      </DialogContent>
-    </Dialog>
-  )
+      <ConfirmDialog
+        open={Boolean(openConfirm)}
+        title={`Hapus Data Penjualan: ${parseDateHour(data.createdAt)}?`}
+        description="Data penjualan yang dihapus tidak akan bisa dikembalikan."
+        confirmText="Ya, Hapus"
+        dangerNote="Pastikan data Penjualan ini sudah benar-benar tidak diperlukan."
+        onCancel={() => setOpenConfirm(false)}
+        onConfirm={() => {
+          handleDelete();
+          setOpenConfirm(false);
+        }}
+      />
+    </>
+  );
+}
+
+/* ================= KOMPONEN KECIL ================= */
+function SummaryBox({ label, value, color = "text.primary" }) {
+  return (
+    <Box p={2} borderRadius={2} bgcolor="grey.100">
+      <Typography variant="body2" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography variant="h6" fontWeight={600} sx={{ color }} component="div">
+        Rp {value.toLocaleString()}
+      </Typography>
+    </Box>
+  );
 }

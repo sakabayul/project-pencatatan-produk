@@ -21,6 +21,7 @@ export default function LoginPage() {
     if (isAuthenticated) {
       navigate("/", { replace: true });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
   const handleLogin = async () => {

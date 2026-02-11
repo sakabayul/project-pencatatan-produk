@@ -4,16 +4,20 @@ import {
   DialogContent,
   DialogActions,
   Button,
-  Typography
-} from '@mui/material'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+  Typography,
+  Box
+} from "@mui/material"
+import WarningAmberIcon from "@mui/icons-material/WarningAmber"
 
 export default function ConfirmDialog({
   open,
-  title = 'Hapus Data',
-  description = 'Apakah kamu yakin ingin menghapus data ini?',
+  onConfirm,
   onCancel,
-  onConfirm
+  title = "Konfirmasi Tindakan",
+  description = "Apakah Anda yakin ingin melanjutkan tindakan ini?",
+  confirmText = "Ya, Lanjutkan",
+  cancelText = "Batal",
+  dangerNote = "Tindakan ini tidak dapat dibatalkan."
 }) {
   return (
     <Dialog
@@ -22,33 +26,45 @@ export default function ConfirmDialog({
       maxWidth="xs"
       fullWidth
     >
-      <DialogTitle
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1
-        }}
-      >
-        <WarningAmberIcon color="error" />
-        {title}
+      <DialogTitle>
+        <Box display="flex" alignItems="center" gap={1}>
+          <WarningAmberIcon color="error" />
+          <Typography variant="h6">
+            {title}
+          </Typography>
+        </Box>
       </DialogTitle>
 
       <DialogContent>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" mb={1}>
           {description}
         </Typography>
+
+        {dangerNote && (
+          <Typography
+            variant="caption"
+            color="error"
+          >
+            ⚠️ {dangerNote}
+          </Typography>
+        )}
       </DialogContent>
 
-      <DialogActions>
-        <Button onClick={onCancel}>
-          Tidak
-        </Button>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button
+          onClick={onCancel}
+          variant="outlined"
+          autoFocus
+        >
+          {cancelText}
+        </Button>
+
+        <Button
+          onClick={onConfirm}
           variant="contained"
           color="error"
-          onClick={onConfirm}
         >
-          Ya
+          {confirmText}
         </Button>
       </DialogActions>
     </Dialog>

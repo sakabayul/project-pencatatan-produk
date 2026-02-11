@@ -1,6 +1,6 @@
 import {
   Dialog, DialogTitle, DialogContent,
-  DialogActions, Button, TextField
+  DialogActions, Button, TextField, Typography, Box
 } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { addGuard, updateGuard } from '@/services/guardService'
@@ -11,7 +11,7 @@ const EMPTY_FORM = {
   phone: ''
 }
 
-export default function GuardFormModal({ open, data, onClose }) {
+export default function GuardFormModal({ open, data, onClose, setFeedback }) {
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -31,6 +31,8 @@ export default function GuardFormModal({ open, data, onClose }) {
       setForm(EMPTY_FORM)
     }
   }, [open, data])
+
+
 
   // ======================
   // 🚀 SUBMIT
@@ -64,48 +66,113 @@ export default function GuardFormModal({ open, data, onClose }) {
       }
 
       onClose()
+
+      setFeedback({
+        open: true,
+        status: "success",
+        message: "Berhasil menyimpan penjaga.",
+      });
     } catch (err) {
       console.error("Gagal simpan penjaga:", err)
-      alert("Gagal menyimpan data")
+      setFeedback({
+        open: true,
+        status: "error",
+        message: `Gagal menyimpan penjaga!`,
+      });
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth>
-      <DialogTitle>
-        {data ? 'Edit Penjaga' : 'Tambah Penjaga'}
-      </DialogTitle>
+  <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    {/* ======================
+        👮 HEADER
+       ====================== */}
+    <DialogTitle sx={{ pb: 1 }}>
+      <Typography variant="h6" fontWeight={700} component={"div"}>
+        {data ? "Edit Data Penjaga" : "Tambah Penjaga Baru"}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        Data penjaga akan digunakan pada transaksi dan laporan penjualan
+      </Typography>
+    </DialogTitle>
 
-      <DialogContent>
-        <TextField
-          label="Nama Penjaga"
-          fullWidth
-          margin="dense"
-          value={form.name}
-          onChange={e =>
-            setForm({ ...form, name: e.target.value })
-          }
-        />
+    <DialogContent dividers>
+      {/* ======================
+          🧍 IDENTITAS
+         ====================== */}
+      <Typography fontWeight={600} mb={1}>
+        Identitas Penjaga
+      </Typography>
 
-        <TextField
-          label="No HP"
-          fullWidth
-          margin="dense"
-          value={form.phone}
-          onChange={e =>
-            setForm({ ...form, phone: e.target.value })
-          }
-        />
-      </DialogContent>
+      <TextField
+        label="Nama Penjaga"
+        placeholder="Contoh: Bayu Pratama"
+        fullWidth
+        margin="dense"
+        value={form.name}
+        onChange={(e) =>
+          setForm({ ...form, name: e.target.value })
+        }
+        helperText="Nama akan ditampilkan di struk dan laporan penjualan"
+      />
 
-      <DialogActions>
-        <Button onClick={onClose} disabled={loading}>Batal</Button>
-        <Button variant="contained" onClick={handleSubmit} disabled={loading}>
-          {loading ? "Menyimpan..." : "Simpan"}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  )
+      <TextField
+        label="Nomor HP"
+        placeholder="08xxxxxxxxxx"
+        fullWidth
+        margin="dense"
+        value={form.phone}
+        onChange={(e) =>
+          setForm({ ...form, phone: e.target.value })
+        }
+        helperText="Digunakan jika perlu menghubungi penjaga"
+        inputProps={{
+          inputMode: "numeric",
+          pattern: "[0-9]*"
+        }}
+      />
+
+      {/* ======================
+          ℹ️ INFO TAMBAHAN
+         ====================== */}
+      <Box
+        mt={2}
+        p={1.5}
+        borderRadius={1.5}
+        bgcolor="info.light"
+      >
+        <Typography variant="body2">
+          💡 Tips:
+        </Typography>
+        <Typography variant="caption">
+          Pastikan nama dan nomor sesuai agar laporan penjualan tetap akurat.
+        </Typography>
+      </Box>
+    </DialogContent>
+
+    {/* ======================
+        🔘 ACTION
+       ====================== */}
+    <DialogActions sx={{ p: 2 }}>
+      <Button onClick={onClose} disabled={loading}>
+        Batal
+      </Button>
+      <Button
+        variant="contained"
+        size="large"
+        onClick={handleSubmit}
+        disabled={loading || !form.name}
+      >
+        {loading
+          ? "Menyimpan Data..."
+          : data
+          ? "Simpan Perubahan"
+          : "Tambah Penjaga"}
+      </Button>
+    </DialogActions>
+  </Dialog>
+)
+
 }

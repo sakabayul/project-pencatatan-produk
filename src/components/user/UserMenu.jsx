@@ -98,8 +98,10 @@ export default function UserMenu() {
 
       <ConfirmDialog
         open={openModal}
-        title="Keluar dari akun"
-        description="Apakah Anda yakin ingin keluar dari akun ini?"
+        title="Keluar dari Aplikasi?"
+        description="Anda perlu login kembali untuk mengakses aplikasi."
+        confirmText="Keluar"
+        dangerNote={null}
         onCancel={() => setOpenModal(false)}
         onConfirm={() => {
           handleLogout()

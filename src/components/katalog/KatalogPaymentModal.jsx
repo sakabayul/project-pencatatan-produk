@@ -13,12 +13,14 @@ import {
   MenuItem,
   Typography,
   Alert,
-} from "@mui/material"
-import { useState, useMemo } from "react"
+  Box,
+  TableContainer,
+} from "@mui/material";
+import { useState, useMemo } from "react";
 
-import { useAuth } from "@/app/hooks"
-import { createSale } from "@/services/salesService"
-import { updateProductStock } from "@/services/productService"
+import { useAuth } from "@/app/hooks";
+import { createSale } from "@/services/salesService";
+import { updateProductStock } from "@/services/productService";
 
 export default function KatalogPaymentModal({
   open,
@@ -27,31 +29,33 @@ export default function KatalogPaymentModal({
   onClose,
   onSuccess,
   guards = [],
+  setFeedback,
+  setCart,
 }) {
-  const { user } = useAuth()
+  const { user } = useAuth();
 
-  const items = Object.values(cart)
+  const items = Object.values(cart);
 
-  const [cashierId, setCashierId] = useState("")
-  const [paymentMethod, setPaymentMethod] = useState("Tunai")
-  const [loading, setLoading] = useState(false)
+  const [cashierId, setCashierId] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("Tunai");
+  const [loading, setLoading] = useState(false);
 
   // ======================
   // 🚨 CEK STOK
   // ======================
   const outOfStockItems = useMemo(() => {
-    return items.filter((item) => item.qty > item.stock)
-  }, [items])
+    return items.filter((item) => item.qty > item.stock);
+  }, [items]);
 
   // ======================
   // 💳 HANDLE PAY
   // ======================
   const handlePay = async () => {
-    if (!user?.workspaceId) return
-    if (!cashierId) return
+    if (!user?.workspaceId) return;
+    if (!cashierId) return;
 
     try {
-      setLoading(true)
+      setLoading(true);
 
       // 1️⃣ Simpan penjualan
       await createSale(user.workspaceId, {
@@ -68,128 +72,241 @@ export default function KatalogPaymentModal({
         cashierId,
         namePenjaga: guards.find((g) => g.id === cashierId)?.name || "",
         createdAt: new Date(),
-      })
+      });
 
       // 2️⃣ Update stok produk
       await Promise.all(
         items.map((item) =>
-          updateProductStock(item.product_id, item.stock - item.qty)
-        )
-      )
+          updateProductStock(item.product_id, item.stock - item.qty),
+        ),
+      );
 
-      onSuccess()
+      onSuccess();
+      setFeedback({
+        open: true,
+        status: "success",
+        message: "Berhasil memproses pembayaran.",
+      });
     } catch (err) {
-      console.error("Gagal memproses pembayaran:", err)
-      alert("Terjadi kesalahan saat pembayaran")
+      setFeedback({
+        open: true,
+        status: "error",
+        message: `Gagal memproses pembayaran!`,
+      });
+      console.error("Gagal memproses pembayaran:", err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
-      <DialogTitle>Bayar Transaksi</DialogTitle>
+      {/* ======================
+        🧾 HEADER
+       ====================== */}
+      <DialogTitle sx={{ pb: 1 }}>
+        <Typography variant="h6" fontWeight={700} component="div">
+          Konfirmasi Pembayaran
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Periksa kembali pesanan sebelum menyelesaikan transaksi
+        </Typography>
+      </DialogTitle>
 
-      <DialogContent>
+      <DialogContent dividers>
+        {/* ======================
+          ⚠️ STOK WARNING
+         ====================== */}
         {outOfStockItems.length > 0 && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            <strong>Stok tidak mencukupi</strong>
-            <ul style={{ margin: 8, paddingLeft: 20 }}>
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            <Typography fontWeight={600}>
+              Beberapa produk tidak mencukupi stok
+            </Typography>
+            <Typography variant="body2" sx={{ mt: 0.5 }}>
+              Silakan kurangi jumlah atau lakukan restok terlebih dahulu.
+            </Typography>
+
+            <Box component="ul" sx={{ pl: 2, mt: 1, mb: 0 }}>
               {outOfStockItems.map((item) => (
                 <li key={item.product_id}>
-                  {item.name} — tersedia {item.stock}, diminta {item.qty}
+                  <strong>{item.name}</strong> — tersedia {item.stock}, diminta{" "}
+                  {item.qty}
                 </li>
               ))}
-            </ul>
+            </Box>
           </Alert>
         )}
 
         {/* ======================
-            🧾 TABLE
-           ====================== */}
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Produk</TableCell>
-              <TableCell>Harga</TableCell>
-              <TableCell>Qty</TableCell>
-              <TableCell>Subtotal</TableCell>
-            </TableRow>
-          </TableHead>
+          🧾 RINGKASAN TOTAL
+         ====================== */}
+        <Box
+          sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: 2,
+            bgcolor: "grey.100",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <Box>
+            <Typography variant="body2" color="text.secondary">
+              Total yang harus dibayar
+            </Typography>
+            <Typography variant="h5" fontWeight={700}>
+              Rp {total.toLocaleString()}
+            </Typography>
+          </Box>
+        </Box>
 
-          <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.product_id}>
-                <TableCell>{item.name}</TableCell>
-                <TableCell>{item.priceSell}</TableCell>
-                <TableCell>{item.qty}</TableCell>
-                <TableCell>
-                  {item.qty * item.priceSell}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-
-        <Typography mt={2} fontWeight={600}>
-          Total Bayar: Rp {total.toLocaleString()}
+        {/* ======================
+          📦 DETAIL PRODUK
+         ====================== */}
+        <Typography fontWeight={600} mb={1}>
+          Detail Produk
         </Typography>
+        <TableContainer>
+          <Table size="small" sx={{ minWidth: 400 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Produk</TableCell>
+                <TableCell>Harga</TableCell>
+                <TableCell align="center">Qty</TableCell>
+                <TableCell align="right">Subtotal</TableCell>
+              </TableRow>
+            </TableHead>
+
+            <TableBody>
+              {items.map((item) => (
+                <TableRow key={item.product_id}>
+                  <TableCell>{item.name}</TableCell>
+                  <TableCell>
+                    <Box display={"flex"} flexDirection={"column"}>
+                      <TextField
+                        type="text"
+                        size="small"
+                        value={item.priceSell}
+                        inputProps={{
+                          inputMode: "numeric",
+                          pattern: "[0-9]*",
+                        }}
+                        onChange={(e) => {
+                          let value = e.target.value;
+
+                          // Hanya angka
+                          value = value.replace(/\D/g, "");
+
+                          // Hapus leading zero (kecuali kalau memang 0)
+                          value = value.replace(/^0+(?!$)/, "");
+
+                          const numericValue = Number(value);
+
+                          setCart((prev) => ({
+                            ...prev,
+                            [item.product_id]: {
+                              ...prev[item.product_id],
+                              priceSell: numericValue,
+                            },
+                          }));
+                        }}
+                        sx={{
+                          width: {
+                            xs: 100,
+                            md: 180,
+                          },
+                        }}
+                      />
+
+                      <Typography variant="caption" color="text.secondary">
+                        Modal: Rp {item.priceBuy.toLocaleString("id-ID")}
+                      </Typography>
+                    </Box>
+                  </TableCell>
+                  <TableCell align="center">{item.qty}</TableCell>
+                  <TableCell align="right">
+                    <Box>
+                      <Typography
+                        fontWeight={600}
+                        color={
+                          item.qty * item.priceSell > item.qty * item.priceBuy
+                            ? "green"
+                            : "error"
+                        }
+                      >
+                        Rp {(item.qty * item.priceSell).toLocaleString("id-ID")}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Modal: Rp{" "}
+                        {(item.qty * item.priceBuy).toLocaleString("id-ID")}
+                      </Typography>
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
 
         {/* ======================
-            👮 PENJAGA
-           ====================== */}
-        <TextField
-          id="cashier"
-          name="cashier"
-          select
-          label="Penjaga"
-          fullWidth
-          margin="dense"
-          value={cashierId}
-          onChange={(e) => setCashierId(e.target.value)}
+          👮 PENJAGA & 💳 METODE
+         ====================== */}
+        <Box
+          mt={3}
+          display="grid"
+          gridTemplateColumns={{ xs: "1fr", md: "1fr 1fr" }}
+          gap={2}
         >
-          {guards.map((g) => (
-            <MenuItem key={g.id} value={g.id}>
-              {g.name}
-            </MenuItem>
-          ))}
-        </TextField>
+          <TextField
+            id="cashier"
+            select
+            label="Petugas / Penjaga"
+            helperText="Pilih siapa yang melayani transaksi ini"
+            fullWidth
+            value={cashierId}
+            onChange={(e) => setCashierId(e.target.value)}
+          >
+            {guards.map((g) => (
+              <MenuItem key={g.id} value={g.id}>
+                {g.name}
+              </MenuItem>
+            ))}
+          </TextField>
 
-        {/* ======================
-            💳 PAYMENT
-           ====================== */}
-        <TextField
-          id="paymentMethod"
-          name="paymentMethod"
-          select
-          label="Metode Pembayaran"
-          fullWidth
-          margin="dense"
-          value={paymentMethod}
-          onChange={(e) => setPaymentMethod(e.target.value)}
-        >
-          <MenuItem value="Tunai">Tunai</MenuItem>
-          <MenuItem value="QRIS">QRIS</MenuItem>
-          <MenuItem value="Transfer">Transfer</MenuItem>
-        </TextField>
+          <TextField
+            id="paymentMethod"
+            name="paymentMethod"
+            select
+            label="Metode Pembayaran"
+            helperText="Cara pelanggan melakukan pembayaran"
+            fullWidth
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
+          >
+            <MenuItem value="Tunai">Tunai</MenuItem>
+            <MenuItem value="QRIS">QRIS</MenuItem>
+            <MenuItem value="Transfer">Transfer</MenuItem>
+          </TextField>
+        </Box>
       </DialogContent>
 
-      <DialogActions>
+      {/* ======================
+        🔘 ACTION
+       ====================== */}
+      <DialogActions sx={{ p: 2 }}>
         <Button onClick={onClose} disabled={loading}>
           Batal
         </Button>
         <Button
           variant="contained"
-          disabled={
-            loading ||
-            outOfStockItems.length > 0 ||
-            !cashierId
-          }
+          size="large"
+          disabled={loading || outOfStockItems.length > 0 || !cashierId}
           onClick={handlePay}
         >
-          {loading ? "Memproses..." : "Bayar"}
+          {loading ? "Memproses Pembayaran..." : "Bayar Sekarang"}
         </Button>
       </DialogActions>
     </Dialog>
-  )
+  );
 }

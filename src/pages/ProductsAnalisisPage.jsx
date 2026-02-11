@@ -28,92 +28,107 @@ import HourBarChart from "@/components/charts/HourBarChart";
 import BestSellerTable from "@/components/analisis/BestSellerTable";
 import LatestProductTable from "@/components/analisis/LatestProductTable";
 import EmptyState from "@/components/common/EmptyState";
-// import { useAppSelector } from "@/app/hooks";
+import AnimatedLoading from "@/components/common/AnimatedLoading";
 
 const ProductsAnalisisPage = () => {
   const { user } = useAuth();
-  // const sales2 = useAppSelector((state) => state.sales);
 
   const [sales, setSales] = useState([]);
   const [products, setProducts] = useState([]);
+  const [salesLoaded, setSalesLoaded] = useState(false);
+  const [productsLoaded, setProductsLoaded] = useState(false);
+
   const [range, setRange] = useState(28);
   const [mode, setMode] = useState("revenue");
-  const [loading, setLoading] = useState(true);
 
+  // ============================
+  // 🔥 LISTEN FIRESTORE EFFECT
+  // ============================
   // 🔥 LISTEN SALES
   useEffect(() => {
     if (!user?.workspaceId) return;
 
     const unsub = listenSales(user.workspaceId, (data) => {
       setSales(data);
-      setLoading(false);
+      setSalesLoaded(true);
+    });
+
+    return unsub;
+  }, [user?.workspaceId]);
+  // 🔥 LISTEN PRODUCTS
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const unsub = listenProducts(user.workspaceId, (data) => {
+      setProducts(data);
+      setProductsLoaded(true);
     });
 
     return unsub;
   }, [user?.workspaceId]);
 
-  // 🔥 LISTEN PRODUCTS
-  useEffect(() => {
-    if (!user?.workspaceId) return;
-
-    const unsub = listenProducts(user.workspaceId, setProducts);
-    return unsub;
-  }, [user?.workspaceId]);
-
-  // =====================
+  // ============================
   // 📊 CALCULATIONS
-  // =====================
+  // ============================
   const filteredSales = useMemo(
     () => filterSalesByRange(sales, range),
-    [sales, range]
+    [sales, range],
   );
-
   const lineData = useMemo(() => {
     return mode === "revenue"
       ? calculateDailyRevenue(filteredSales)
       : calculateDailyTransactions(filteredSales);
   }, [filteredSales, mode]);
-
-  const revenue48h = useMemo(
-    () => calculateRevenueLast48Hours(sales),
-    [sales]
-  );
-
+  const revenue48h = useMemo(() => calculateRevenueLast48Hours(sales), [sales]);
   const hourlyData = useMemo(
     () => calculateTransactionsPerHour(sales),
-    [sales]
+    [sales],
   );
-
   const bestSeller = useMemo(
     () => calculateBestSellerProducts(filteredSales, products),
-    [filteredSales, products]
+    [filteredSales, products],
   );
+  const latestProducts = useMemo(() => getLatestProducts(products), [products]);
 
-  const latestProducts = useMemo(
-    () => getLatestProducts(products),
-    [products]
-  );
-
-  if (sales.length === 0) {
+  // ============================
+  // 🌀 STATE LOADING
+  // ============================
+  const loading = productsLoaded && salesLoaded;
+  if (!loading) {
     return (
-      <EmptyState
-        title="Data Analisis Kosong"
-        description="Belum ada data penjualan atau produk"
-      />
+      <>
+        <AnimatedLoading text="Menyiapkan Data Analisis..." />
+      </>
     );
   }
 
-  if (!loading) {
+  // ============================
+  // 🖥️ UI
+  // ============================
+  if (sales.length !== 0) {
     return (
       <Box
         sx={{
           width: "100%", // ⬅️ JANGAN 100vw
-          px: 2,
         }}
       >
-        <Typography variant="h5" mb={2} color="white">
-          Produk Analisis
-        </Typography>
+        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+          <Typography variant="h5">
+            Produk Analisis
+          </Typography>
+
+          <Select
+            size="small"
+            value={range}
+            onChange={(e) => setRange(e.target.value)}
+          >
+            <MenuItem value={7}>7 Hari</MenuItem>
+            <MenuItem value={28}>28 Hari</MenuItem>
+            <MenuItem value={90}>90 Hari</MenuItem>
+            <MenuItem value={365}>365 Hari</MenuItem>
+            <MenuItem value="all">Semua</MenuItem>
+          </Select>
+        </Box>
 
         {/* ================= BARIS 1 ================= */}
         <Box
@@ -149,18 +164,6 @@ const ProductsAnalisisPage = () => {
                     Transaksi
                   </Button>
                 </ButtonGroup>
-
-                <Select
-                  size="small"
-                  value={range}
-                  onChange={(e) => setRange(e.target.value)}
-                >
-                  <MenuItem value={7}>7 Hari</MenuItem>
-                  <MenuItem value={28}>28 Hari</MenuItem>
-                  <MenuItem value={90}>90 Hari</MenuItem>
-                  <MenuItem value={365}>365 Hari</MenuItem>
-                  <MenuItem value="all">Semua</MenuItem>
-                </Select>
               </Box>
 
               {/* Chart */}
@@ -170,7 +173,6 @@ const ProductsAnalisisPage = () => {
                     mode === "revenue" ? "Total Pendapatan" : "Total Transaksi"
                   }
                   data={lineData}
-                  yLabel={mode === "revenue" ? "Rp" : "Jumlah"}
                 />
               </Box>
             </Paper>
@@ -222,6 +224,13 @@ const ProductsAnalisisPage = () => {
           </Box>
         </Box>
       </Box>
+    );
+  } else {
+    return (
+      <EmptyState
+        title="Data Analisis Kosong"
+        description="Belum ada data penjualan atau produk"
+      />
     );
   }
 };

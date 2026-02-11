@@ -1,9 +1,5 @@
 import dayjs from 'dayjs'
 
-export const parseDate = (dateString) => {
-  return dayjs(dateString, 'YYYY-MM-DD HH:mm')
-}
-
 export const parseDate2 = (value) => {
   if (!value) return null;
 

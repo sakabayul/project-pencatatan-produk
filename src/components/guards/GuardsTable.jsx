@@ -1,14 +1,20 @@
 import {
-  Table, TableBody, TableCell, TableHead,
-  TableRow, Paper, IconButton
-} from '@mui/material'
-import { Edit, Delete } from '@mui/icons-material'
-import { useState } from 'react'
-import { deleteGuard } from '@/services/guardService'
-import ConfirmDialog from '@/components/common/ConfirmDialog'
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Paper,
+  IconButton,
+} from "@mui/material";
+import { Edit, Delete } from "@mui/icons-material";
+import { useState } from "react";
+import { deleteGuard } from "@/services/guardService";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 
-export default function GuardsTable({ onEdit, filtered }) {
-  const [deleteId, setDeleteId] = useState(null)
+export default function GuardsTable({ onEdit, filtered, setFeedback }) {
+  const [deleteId, setDeleteId] = useState(null);
+  const [open, setOpen] = useState(false);
 
   return (
     <Paper>
@@ -22,7 +28,7 @@ export default function GuardsTable({ onEdit, filtered }) {
         </TableHead>
 
         <TableBody>
-          {filtered.map(g => (
+          {filtered.map((g) => (
             <TableRow key={g.id}>
               <TableCell>{g.name}</TableCell>
               <TableCell>{g.phone}</TableCell>
@@ -31,7 +37,13 @@ export default function GuardsTable({ onEdit, filtered }) {
                   <Edit />
                 </IconButton>
 
-                <IconButton color="error" onClick={() => setDeleteId(g.id)}>
+                <IconButton
+                  color="error"
+                  onClick={() => {
+                    setDeleteId(g.id);
+                    setOpen(true);
+                  }}
+                >
                   <Delete />
                 </IconButton>
               </TableCell>
@@ -41,15 +53,35 @@ export default function GuardsTable({ onEdit, filtered }) {
       </Table>
 
       <ConfirmDialog
-        open={Boolean(deleteId)}
-        title="Hapus Penjaga"
-        description={`Hapus penjaga ${filtered.find(g => g.id === deleteId)?.name}?`}
-        onCancel={() => setDeleteId(null)}
-        onConfirm={() => {
-          deleteGuard(deleteId)
-          setDeleteId(null)
+        open={Boolean(open)}
+        title={`Hapus Penjaga ${filtered.find((g) => g.id === deleteId)?.name}?`}
+        description={`Data penjaga yang dihapus tidak akan bisa dikembalikan lagi.`}
+        confirmText="Ya, Hapus"
+        dangerNote="Pastikan data penjaga ini sudah benar-benar tidak diperlukan."
+        onCancel={() => setOpen(false)}
+        onConfirm={async () => {
+          try {
+            await deleteGuard(deleteId);
+
+            setOpen(false);
+
+            setFeedback({
+              open: true,
+              status: "success",
+              title: "Berhasil menghapus penjaga",
+              message: "Data penjaga berhasil dihapus dari sistem.",
+            });
+          } catch (error) {
+            console.error("Gagal menghapus penjaga:", error);
+            setFeedback({
+              open: true,
+              status: "error",
+              title: "Gagal menghapus penjaga",
+              message: "Terjadi kesalahan. Silakan coba lagi.",
+            });
+          }
         }}
       />
     </Paper>
-  )
+  );
 }

@@ -2,7 +2,7 @@ import Highcharts from 'highcharts'
 import HighchartsReact from 'highcharts-react-official'
 import { baseLineChartOptions } from './baseChartOptions'
 
-const TrendLineChart = ({ title, data, yLabel }) => {
+const TrendLineChart = ({ title, data }) => {
   const options = {
     ...baseLineChartOptions,
     title: {
@@ -13,7 +13,7 @@ const TrendLineChart = ({ title, data, yLabel }) => {
     },
     yAxis: {
       title: {
-        text: yLabel,
+        text: undefined,
       },
     },
     series: [

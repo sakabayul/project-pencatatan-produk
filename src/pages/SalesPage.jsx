@@ -5,16 +5,21 @@ import {
   MenuItem,
   Grid,
   Button,
+  Select,
+  FormControl,
+  InputLabel,
+  FormHelperText,
 } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 
-import SalesTable from "@/components/sales/SalesTable";
-import EmptyState from "@/components/common/EmptyState";
-
 import { useAuth } from "@/app/hooks";
 import { listenSales } from "@/services/salesService";
 import { listenGuards } from "@/services/guardService";
+
+import SalesTable from "@/components/sales/SalesTable";
+import EmptyState from "@/components/common/EmptyState";
+import AnimatedLoading from "@/components/common/AnimatedLoading";
 
 export default function SalesPage() {
   const { user } = useAuth();
@@ -43,7 +48,6 @@ export default function SalesPage() {
 
     return () => unsub();
   }, [user?.workspaceId]);
-
   useEffect(() => {
     if (!user?.workspaceId) return;
 
@@ -83,128 +87,178 @@ export default function SalesPage() {
   }, [sales, filters]);
 
   // ======================
-  // 🌀 STATE
+  // 🌀 STATE LOADING
   // ======================
-  if (sales.length === 0) {
+  const loading = salesLoaded && guardsLoaded;
+  if (!loading) {
+    return (
+      <>
+        <AnimatedLoading text="Menyiapkan Data Penjualan..." />
+      </>
+    );
+  }
+
+  const PAYMENT_METHODS = [
+    { label: "Tunai", value: "Tunai" },
+    { label: "QRIS", value: "QRIS" },
+    { label: "Transfer", value: "Transfer" },
+  ];
+
+  // ======================
+  // 🖥️ UI
+  // ======================
+  if (sales.length !== 0 && guards.length !== 0) {
+    return (
+      <Box mb={10}>
+        {/* HEADER */}
+        <Box mb={3}>
+          <Typography variant="h5" fontWeight={600}>
+            Riwayat Penjualan
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Lihat dan kelola data penjualan berdasarkan tanggal, metode
+            pembayaran, dan penjaga toko.
+          </Typography>
+        </Box>
+
+        {/* FILTER CARD */}
+        <Box
+          p={1}
+          mb={3}
+          sx={{
+            borderRadius: 2,
+            border: "1px solid",
+            borderColor: "divider",
+            backgroundColor: "background.paper",
+          }}
+        >
+          <Typography variant="subtitle1" fontWeight={600} mb={1}>
+            Filter Data
+          </Typography>
+
+          <Typography variant="body2" color="text.secondary" mb={2}>
+            Gunakan filter di bawah untuk mempersempit data penjualan yang ingin
+            ditampilkan.
+          </Typography>
+
+          <Grid container spacing={2} alignItems="center">
+            {/* TANGGAL */}
+            <Grid item xs={12} md={4}>
+              <TextField
+                id="createdAt"
+                name="createdAt"
+                type="date"
+                label="Tanggal Penjualan"
+                size="small"
+                helperText="Tampilkan penjualan pada tanggal tertentu"
+                InputLabelProps={{ shrink: true }}
+                fullWidth
+                value={filters.createdAt}
+                onChange={(e) =>
+                  setFilters({ ...filters, createdAt: e.target.value })
+                }
+                sx={{
+                  width: {
+                    xs: 155, // mobile
+                    md: 250, // desktop
+                  },
+                }}
+              />
+            </Grid>
+
+            {/* METODE PEMBAYARAN */}
+            <Grid item xs={12} md={4}>
+              <FormControl size="small" sx={{ width: { xs: 155, md: 250 } }}>
+                <InputLabel id="payment-method-label">
+                  Pembayaran
+                </InputLabel>
+
+                <Select
+                  labelId="payment-method-label"
+                  id="payment-method"
+                  value={filters.paymentMethod}
+                  label="Metode Pembayaran"
+                  onChange={(e) =>
+                    setFilters({ ...filters, paymentMethod: e.target.value })
+                  }
+                >
+                  <MenuItem value="">Semua Metode</MenuItem>
+
+                  {PAYMENT_METHODS.map((method) => (
+                    <MenuItem key={method.value} value={method.value}>
+                      {method.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+
+                <FormHelperText>
+                  Pilih metode pembayaran yang digunakan
+                </FormHelperText>
+              </FormControl>
+            </Grid>
+
+            {/* PENJAGA */}
+            <Grid item xs={12} md={4} sx={{ width: { xs: 155, md: 250 } }}>
+              <FormControl fullWidth size="small">
+                <InputLabel id="guards-label">Penjaga Toko</InputLabel>
+
+                <Select
+                  labelId="guards-label"
+                  id="guards"
+                  name="guards"
+                  value={filters.guards}
+                  label="Penjaga Toko"
+                  onChange={(e) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      guards: e.target.value,
+                    }))
+                  }
+                >
+                  <MenuItem value="">Semua Penjaga</MenuItem>
+
+                  {guards.map((g) => (
+                    <MenuItem key={g.id} value={g.id}>
+                      {g.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+
+                <FormHelperText>
+                  Filter berdasarkan penjaga yang bertugas
+                </FormHelperText>
+              </FormControl>
+            </Grid>
+
+            {/* RESET */}
+            <Grid item xs={12}>
+              <Button
+                variant="outlined"
+                color="error"
+                onClick={() =>
+                  setFilters({
+                    createdAt: "",
+                    paymentMethod: "",
+                    guards: "",
+                  })
+                }
+              >
+                Reset
+              </Button>
+            </Grid>
+          </Grid>
+        </Box>
+
+        {/* TABLE */}
+        <SalesTable sales={filteredSales} />
+      </Box>
+    );
+  } else {
     return (
       <EmptyState
         title="Data Penjualan Kosong"
         description="Belum ada transaksi penjualan"
       />
-    );
-  }
-
-  // ======================
-  // 🧱 UI
-  // ======================
-  const loading = salesLoaded && guardsLoaded;
-  if (loading) {
-    return (
-      <Box mb={10}>
-        <Typography variant="h5">
-          Penjualan
-        </Typography>
-
-        {/* FILTER */}
-        <Grid p={2} container spacing={2}>
-          <Grid
-            item
-            xs={12}
-            md={4}
-            sx={{
-              width: {
-                xs: 145, // mobile
-                md: 200, // desktop
-              },
-            }}
-          >
-            <TextField
-              id="createdAt"
-              name="createdAt"
-              type="date"
-              label="Tanggal"
-              InputLabelProps={{ shrink: true }}
-              fullWidth
-              value={filters.createdAt}
-              onChange={(e) =>
-                setFilters({ ...filters, createdAt: e.target.value })
-              }
-            />
-          </Grid>
-
-          <Grid
-            item
-            xs={12}
-            md={4}
-            sx={{
-              width: {
-                xs: 145, // mobile
-                md: 200, // desktop
-              },
-            }}
-          >
-            <TextField
-              id="paymentMethod"
-              name="paymentMethod"
-              select
-              label="Jenis Pembayaran"
-              fullWidth
-              value={filters.paymentMethod}
-              onChange={(e) =>
-                setFilters({ ...filters, paymentMethod: e.target.value })
-              }
-            >
-              <MenuItem value="">Semua</MenuItem>
-              <MenuItem value="Tunai">Tunai</MenuItem>
-              <MenuItem value="QRIS">QRIS</MenuItem>
-              <MenuItem value="Transfer">Transfer</MenuItem>
-            </TextField>
-          </Grid>
-
-          <Grid
-            item
-            xs={12}
-            md={4}
-            sx={{
-              width: {
-                xs: 145, // mobile
-                md: 200, // desktop
-              },
-            }}
-          >
-            <TextField
-              id="guards"
-              name="guards"
-              select
-              label="Penjaga"
-              fullWidth
-              value={filters.guards}
-              onChange={(e) =>
-                setFilters({ ...filters, guards: e.target.value })
-              }
-            >
-              <MenuItem value="">Semua</MenuItem>
-              {guards.map((g) => (
-                <MenuItem key={g.id} value={g.id}>
-                  {g.name}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-
-          <Button
-            color="error"
-            onClick={() =>
-              setFilters({ createdAt: "", paymentMethod: "", guards: "" })
-            }
-          >
-            Reset Filter
-          </Button>
-        </Grid>
-
-        {/* TABLE */}
-        <SalesTable sales={filteredSales} />
-      </Box>
     );
   }
 }

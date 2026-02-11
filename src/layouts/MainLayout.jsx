@@ -10,7 +10,7 @@ export default function MainLayout() {
         py={2}
         sx={{
           px: {
-            xs: 2, // mobile
+            xs: 1, // mobile
             sm: 4, // tablet
             md: 20, // desktop
           },

@@ -32,7 +32,7 @@ const HourBarChart = ({ data }) => {
     yAxis: {
       min: 0,
       title: {
-        text: "Jumlah Transaksi",
+        text: undefined,
       },
     },
     series: [

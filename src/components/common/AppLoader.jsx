@@ -9,7 +9,7 @@ export default function AppLoader({ children }) {
   useEffect(() => {
     const id = setTimeout(() => {
       setReady(true)
-    }, 0)
+    }, 1000)
 
     return () => clearTimeout(id)
   }, [])
