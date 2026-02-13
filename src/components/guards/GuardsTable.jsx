@@ -5,83 +5,113 @@ import {
   TableHead,
   TableRow,
   Paper,
-  IconButton,
+  TableContainer,
+  Typography
 } from "@mui/material";
-import { Edit, Delete } from "@mui/icons-material";
 import { useState } from "react";
 import { deleteGuard } from "@/services/guardService";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 
-export default function GuardsTable({ onEdit, filtered, setFeedback }) {
+export default function GuardsTable({
+  filtered,
+  selected,
+  onEdit,
+  openConfirm,
+  dispatch,
+  onClose,
+}) {
   const [deleteId, setDeleteId] = useState(null);
-  const [open, setOpen] = useState(false);
 
-  return (
-    <Paper>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableCell>Nama</TableCell>
-            <TableCell>No HP</TableCell>
-            <TableCell align="center">Aksi</TableCell>
-          </TableRow>
-        </TableHead>
+  const dataSelected = selected || [];
 
-        <TableBody>
-          {filtered.map((g) => (
-            <TableRow key={g.id}>
-              <TableCell>{g.name}</TableCell>
-              <TableCell>{g.phone}</TableCell>
-              <TableCell align="center">
-                <IconButton color="primary" onClick={() => onEdit(g)}>
-                  <Edit />
-                </IconButton>
+  if (filtered.length !== 0) {
+    return (
+      <Paper sx={{ borderRadius: 3 }}>
+        <TableContainer>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>Nama</TableCell>
+                <TableCell>No HP</TableCell>
+              </TableRow>
+            </TableHead>
 
-                <IconButton
-                  color="error"
+            <TableBody>
+              {filtered.map((g) => (
+                <TableRow
+                  key={g.id}
+                  hover
+                  sx={{
+                    cursor: "pointer",
+                    transition: "0.2s",
+                    "&:hover": {
+                      backgroundColor: "#f9fafb",
+                    },
+                  }}
                   onClick={() => {
+                    onEdit(g)
                     setDeleteId(g.id);
-                    setOpen(true);
                   }}
                 >
-                  <Delete />
-                </IconButton>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+                  <TableCell>
+                    <Typography fontWeight={600}>{g.name}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Klik untuk Edit / Hapus
+                    </Typography>
+                  </TableCell>
+                  <TableCell>{g.phone}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
 
-      <ConfirmDialog
-        open={Boolean(open)}
-        title={`Hapus Penjaga ${filtered.find((g) => g.id === deleteId)?.name}?`}
-        description={`Data penjaga yang dihapus tidak akan bisa dikembalikan lagi.`}
-        confirmText="Ya, Hapus"
-        dangerNote="Pastikan data penjaga ini sudah benar-benar tidak diperlukan."
-        onCancel={() => setOpen(false)}
-        onConfirm={async () => {
-          try {
-            await deleteGuard(deleteId);
+        <ConfirmDialog
+          open={Boolean(openConfirm)}
+          title={`Hapus Penjaga "${dataSelected.name}"?`}
+          description={`Penjaga yang dihapus tidak dapat dikembalikan`}
+          confirmText="Ya, Hapus"
+          dangerNote="Pastikan penjaga ini sudah benar-benar tidak diperlukan."
+          onCancel={() => dispatch({ type: "CLOSE_CONFIRM" })}
+          onConfirm={async () => {
+            try {
+              await deleteGuard(deleteId);
+              dispatch({ type: "CLOSE_CONFIRM" })
+              onClose()
 
-            setOpen(false);
-
-            setFeedback({
-              open: true,
-              status: "success",
-              title: "Berhasil menghapus penjaga",
-              message: "Data penjaga berhasil dihapus dari sistem.",
-            });
-          } catch (error) {
-            console.error("Gagal menghapus penjaga:", error);
-            setFeedback({
-              open: true,
-              status: "error",
-              title: "Gagal menghapus penjaga",
-              message: "Terjadi kesalahan. Silakan coba lagi.",
-            });
-          }
-        }}
-      />
-    </Paper>
-  );
+              dispatch({
+                type: "SET_FEEDBACK",
+                payload: {
+                  open: true,
+                  status: "success",
+                  message: "Berhasil menghapus penjaga",
+                },
+              });
+            } catch (error) {
+              console.error(error);
+              dispatch({
+                type: "SET_FEEDBACK",
+                payload: {
+                  open: true,
+                  status: "error",
+                  message: "Gagal menghapus penjaga!",
+                },
+              });
+            }
+          }}
+        />
+      </Paper>
+    );
+  } else {
+    return (
+      <Paper sx={{ p: 4, textAlign: "center" }}>
+        <Typography variant="h6" fontWeight={600}>
+          Penjaga belum ditambahkan
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Tidak ada penjaga yang anda cari.
+        </Typography>
+      </Paper>
+    );
+  }
 }

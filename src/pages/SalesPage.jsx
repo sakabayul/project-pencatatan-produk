@@ -35,6 +35,12 @@ export default function SalesPage() {
     guards: "",
   });
 
+  const PAYMENT_METHODS = [
+    { label: "Tunai", value: "Tunai" },
+    { label: "QRIS", value: "QRIS" },
+    { label: "Transfer", value: "Transfer" },
+  ];
+
   // ======================
   // 🔥 LISTEN DATA
   // ======================
@@ -92,22 +98,14 @@ export default function SalesPage() {
   const loading = salesLoaded && guardsLoaded;
   if (!loading) {
     return (
-      <>
-        <AnimatedLoading text="Menyiapkan Data Penjualan..." />
-      </>
+      <AnimatedLoading text="Menyiapkan Data Penjualan..." />
     );
   }
-
-  const PAYMENT_METHODS = [
-    { label: "Tunai", value: "Tunai" },
-    { label: "QRIS", value: "QRIS" },
-    { label: "Transfer", value: "Transfer" },
-  ];
 
   // ======================
   // 🖥️ UI
   // ======================
-  if (sales.length !== 0 && guards.length !== 0) {
+  if (sales.length !== 0) {
     return (
       <Box mb={10}>
         {/* HEADER */}

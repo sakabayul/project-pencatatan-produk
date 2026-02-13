@@ -19,12 +19,16 @@ const EMPTY_FORM = {
   stock: "",
 };
 
-export default function ProductFormModal({ open, data, onClose, setFeedback, setOpenConfirm }) {
+export default function ProductFormModal({
+  open,
+  data,
+  onClose,
+  dispatch,
+}) {
   const { user } = useAuth();
-  const [form, setForm] = useState(EMPTY_FORM);
   const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [originalData, setOriginalData] = useState({});
-
 
   useEffect(() => {
     if (!open) return;
@@ -50,6 +54,9 @@ export default function ProductFormModal({ open, data, onClose, setFeedback, set
 
   const isChanged = JSON.stringify(form) !== JSON.stringify(originalData);
 
+  // ======================
+  // 🚀 SUBMIT
+  // ======================
   const handleSubmit = async () => {
     if (!form.name) return alert("Nama produk wajib diisi");
     if (!user?.workspaceId) return alert("Workspace tidak ditemukan");
@@ -65,25 +72,31 @@ export default function ProductFormModal({ open, data, onClose, setFeedback, set
       setLoading(true);
 
       if (data?.id) {
-        // UPDATE
+        // ✏️ EDIT
         await updateProductById(data.id, payload);
       } else {
-        // CREATE
+        // ➕ ADD
         await createProduct(user.workspaceId, payload);
       }
 
       onClose();
-      setFeedback({
-        open: true,
-        status: "success",
-        message: "Berhasil menyimpan produk.",
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "success",
+          message: "Berhasil menyimpan produk",
+        },
       });
     } catch (err) {
-      console.error("Gagal simpan produk:", err);
-      setFeedback({
-        open: true,
-        status: "error",
-        message: `Gagal menyimpan produk!`,
+      console.error(err);
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "error",
+          message: "Gagal menyimpan produk!",
+        },
       });
     } finally {
       setLoading(false);
@@ -207,17 +220,23 @@ export default function ProductFormModal({ open, data, onClose, setFeedback, set
       {/* ======================
         🔘 ACTION
        ====================== */}
-      <DialogActions sx={{ p: 2, display: "flex", justifyContent:"space-between" }}>
+      <DialogActions
+        sx={{ p: 2, display: "flex", justifyContent: "space-between" }}
+      >
         <Box>
           {data && (
-            <Button variant="contained" color="error" onClick={() => {
-              setOpenConfirm(true)
-            }}>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={() => {
+                dispatch({ type: "OPEN_CONFIRM" })
+              }}
+            >
               Hapus
             </Button>
           )}
         </Box>
-        
+
         <Box>
           <Button onClick={onClose} disabled={loading}>
             Batal
@@ -226,9 +245,19 @@ export default function ProductFormModal({ open, data, onClose, setFeedback, set
             variant="contained"
             size="large"
             onClick={handleSubmit}
-            disabled={loading || !form.name || !form.priceBuy || !form.priceSell || !isChanged}
+            disabled={
+              loading ||
+              !form.name ||
+              !form.priceBuy ||
+              !form.priceSell ||
+              !isChanged
+            }
           >
-            {loading ? "Menyimpan Produk..." : data ? "Simpan" : "Simpan Produk"}
+            {loading
+              ? "Menyimpan Produk..."
+              : data
+                ? "Simpan"
+                : "Simpan Produk"}
           </Button>
         </Box>
       </DialogActions>

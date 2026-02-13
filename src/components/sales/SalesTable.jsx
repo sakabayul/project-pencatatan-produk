@@ -11,8 +11,7 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import SalesDetailModal from "./SalesDetailModal";
-import { parseDate, parseHour } from "@/utils/helper";
-import { calculateSaleSummary } from "@/utils/salesHelper";
+import { parseDate, parseHour, calculateSaleSummary } from "@/utils/helper";
 import FeedbackModal from "@/components/common/FeedbackModal";
 
 export default function SalesTable({ sales }) {

@@ -30,6 +30,25 @@ import LatestProductTable from "@/components/analisis/LatestProductTable";
 import EmptyState from "@/components/common/EmptyState";
 import AnimatedLoading from "@/components/common/AnimatedLoading";
 
+// =======================
+// 🧠 SUMMARY HELPER
+// =======================
+const calculateSummary = (sales, products) => {
+  const totalRevenue = sales.reduce((acc, s) => acc + s.total, 0);
+  const totalTransactions = sales.length;
+
+  const totalItemsSold = sales.reduce((acc, s) => {
+    return acc + s.items.reduce((a, i) => a + i.qty, 0);
+  }, 0);
+
+  return {
+    totalRevenue,
+    totalTransactions,
+    totalItemsSold,
+    totalProducts: products.length,
+  };
+};
+
 const ProductsAnalisisPage = () => {
   const { user } = useAuth();
 
@@ -41,198 +60,256 @@ const ProductsAnalisisPage = () => {
   const [range, setRange] = useState(28);
   const [mode, setMode] = useState("revenue");
 
-  // ============================
-  // 🔥 LISTEN FIRESTORE EFFECT
-  // ============================
-  // 🔥 LISTEN SALES
+  // ================= LISTEN DATA =================
   useEffect(() => {
     if (!user?.workspaceId) return;
-
-    const unsub = listenSales(user.workspaceId, (data) => {
+    return listenSales(user.workspaceId, (data) => {
       setSales(data);
       setSalesLoaded(true);
     });
-
-    return unsub;
   }, [user?.workspaceId]);
-  // 🔥 LISTEN PRODUCTS
+
   useEffect(() => {
     if (!user?.workspaceId) return;
-
-    const unsub = listenProducts(user.workspaceId, (data) => {
+    return listenProducts(user.workspaceId, (data) => {
       setProducts(data);
       setProductsLoaded(true);
     });
-
-    return unsub;
   }, [user?.workspaceId]);
 
-  // ============================
-  // 📊 CALCULATIONS
-  // ============================
+  // ================= CALC =================
   const filteredSales = useMemo(
     () => filterSalesByRange(sales, range),
-    [sales, range],
+    [sales, range]
   );
+
+  const summary = useMemo(
+    () => calculateSummary(filteredSales, products),
+    [filteredSales, products]
+  );
+
   const lineData = useMemo(() => {
     return mode === "revenue"
       ? calculateDailyRevenue(filteredSales)
       : calculateDailyTransactions(filteredSales);
   }, [filteredSales, mode]);
+
   const revenue48h = useMemo(() => calculateRevenueLast48Hours(sales), [sales]);
-  const hourlyData = useMemo(
-    () => calculateTransactionsPerHour(sales),
-    [sales],
-  );
+  const hourlyData = useMemo(() => calculateTransactionsPerHour(sales), [sales]);
+
   const bestSeller = useMemo(
     () => calculateBestSellerProducts(filteredSales, products),
-    [filteredSales, products],
+    [filteredSales, products]
   );
+
   const latestProducts = useMemo(() => getLatestProducts(products), [products]);
 
-  // ============================
-  // 🌀 STATE LOADING
-  // ============================
-  const loading = productsLoaded && salesLoaded;
-  if (!loading) {
-    return (
-      <>
-        <AnimatedLoading text="Menyiapkan Data Analisis..." />
-      </>
-    );
+  // ================= LOADING =================
+  if (!(salesLoaded && productsLoaded)) {
+    return <AnimatedLoading text="Menyiapkan data analisis penjualan..." />;
   }
 
-  // ============================
-  // 🖥️ UI
-  // ============================
-  if (sales.length !== 0) {
-    return (
-      <Box
-        sx={{
-          width: "100%", // ⬅️ JANGAN 100vw
-        }}
-      >
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-          <Typography variant="h5">
-            Produk Analisis
-          </Typography>
-
-          <Select
-            size="small"
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-          >
-            <MenuItem value={7}>7 Hari</MenuItem>
-            <MenuItem value={28}>28 Hari</MenuItem>
-            <MenuItem value={90}>90 Hari</MenuItem>
-            <MenuItem value={365}>365 Hari</MenuItem>
-            <MenuItem value="all">Semua</MenuItem>
-          </Select>
-        </Box>
-
-        {/* ================= BARIS 1 ================= */}
-        <Box
-          sx={{
-            display: "flex",
-            gap: 2,
-            flexDirection: { xs: "column", md: "row" },
-          }}
-        >
-          {/* KIRI — 60% */}
-          <Box sx={{ flex: 7, display: "flex" }}>
-            <Paper
-              sx={{
-                p: 2,
-                flex: 1,
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              {/* Header */}
-              <Box display="flex" justifyContent="space-between" mb={2}>
-                <ButtonGroup size="small">
-                  <Button
-                    variant={mode === "revenue" ? "contained" : "outlined"}
-                    onClick={() => setMode("revenue")}
-                  >
-                    Pendapatan
-                  </Button>
-                  <Button
-                    variant={mode === "transaction" ? "contained" : "outlined"}
-                    onClick={() => setMode("transaction")}
-                  >
-                    Transaksi
-                  </Button>
-                </ButtonGroup>
-              </Box>
-
-              {/* Chart */}
-              <Box sx={{ flexGrow: 1, minHeight: 0 }}>
-                <TrendLineChart
-                  title={
-                    mode === "revenue" ? "Total Pendapatan" : "Total Transaksi"
-                  }
-                  data={lineData}
-                />
-              </Box>
-            </Paper>
-          </Box>
-
-          {/* KANAN — 40% */}
-          <Box sx={{ flex: 5, display: "flex", flexDirection: "column" }}>
-            <Paper sx={{ p: 2, mb: 2 }}>
-              <Typography variant="subtitle2">
-                Total Pendapatan - 48 Jam Terakhir
-              </Typography>
-              <Typography variant="h6">
-                Rp {revenue48h.toLocaleString()}
-              </Typography>
-            </Paper>
-
-            <Paper sx={{ p: 2, flexGrow: 1, minHeight: 0 }}>
-              <HourBarChart data={hourlyData} />
-            </Paper>
-          </Box>
-        </Box>
-
-        {/* ================= BARIS 2 ================= */}
-        <Box
-          sx={{
-            display: "flex",
-            gap: 2,
-            mt: 2,
-            mb: { xs: 10, md: 0 },
-            flexDirection: { xs: "column", md: "row" },
-          }}
-        >
-          <Box sx={{ flex: 7 }}>
-            <Paper sx={{ p: 2 }}>
-              <Typography variant="subtitle1" mb={1}>
-                Produk Terlaris
-              </Typography>
-              <BestSellerTable data={bestSeller} />
-            </Paper>
-          </Box>
-
-          <Box sx={{ flex: 5 }}>
-            <Paper sx={{ p: 2 }}>
-              <Typography variant="subtitle1" mb={1}>
-                Produk Terbaru
-              </Typography>
-              <LatestProductTable data={latestProducts} />
-            </Paper>
-          </Box>
-        </Box>
-      </Box>
-    );
-  } else {
+  if (sales.length === 0) {
     return (
       <EmptyState
-        title="Data Analisis Kosong"
-        description="Belum ada data penjualan atau produk"
+        title="Belum Ada Data Penjualan"
+        description="Mulai lakukan transaksi agar laporan penjualan muncul di halaman ini."
       />
     );
   }
+
+  return (
+    <Box>
+
+      {/* ================= HEADER ================= */}
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        flexWrap="wrap"
+        gap={2}
+        mb={3}
+      >
+        <Box>
+          <Typography variant="h5" fontWeight={600}>
+            Dashboard Analisis Produk
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Lihat performa penjualan dan produk secara ringkas & mudah dipahami.
+          </Typography>
+        </Box>
+
+        <Select
+          size="small"
+          value={range}
+          onChange={(e) => setRange(e.target.value)}
+        >
+          <MenuItem value={7}>7 Hari</MenuItem>
+          <MenuItem value={28}>28 Hari</MenuItem>
+          <MenuItem value={90}>3 Bulan</MenuItem>
+          <MenuItem value={365}>1 Tahun</MenuItem>
+          <MenuItem value="all">Semua</MenuItem>
+        </Select>
+      </Box>
+
+      {/* ================= KPI CARDS ================= */}
+      <Box
+  display="flex"
+  flexWrap="wrap"
+  gap={2}
+  mb={2}
+>
+  <Paper
+    sx={{
+      p: 2,
+      flex: {
+        xs: "1 1 calc(50% - 8px)",  // 👉 2 per baris di mobile
+        sm: "1 1 calc(50% - 8px)",  // tetap 2 di tablet kecil
+        md: "1 1 calc(25% - 12px)", // 👉 4 per baris di desktop
+      },
+    }}
+  >
+    <Typography variant="body2">Total Pendapatan</Typography>
+    <Typography variant="h6" fontWeight={600}>
+      Rp {summary.totalRevenue.toLocaleString()}
+    </Typography>
+  </Paper>
+
+  <Paper
+    sx={{
+      p: 2,
+      flex: {
+        xs: "1 1 calc(50% - 8px)",
+        sm: "1 1 calc(50% - 8px)",
+        md: "1 1 calc(25% - 12px)",
+      },
+    }}
+  >
+    <Typography variant="body2">Jumlah Transaksi</Typography>
+    <Typography variant="h6" fontWeight={600}>
+      {summary.totalTransactions}
+    </Typography>
+  </Paper>
+
+  <Paper
+    sx={{
+      p: 2,
+      flex: {
+        xs: "1 1 calc(50% - 8px)",
+        sm: "1 1 calc(50% - 8px)",
+        md: "1 1 calc(25% - 12px)",
+      },
+    }}
+  >
+    <Typography variant="body2">Produk Terjual</Typography>
+    <Typography variant="h6" fontWeight={600}>
+      {summary.totalItemsSold}
+    </Typography>
+  </Paper>
+
+  <Paper
+    sx={{
+      p: 2,
+      flex: {
+        xs: "1 1 calc(50% - 8px)",
+        sm: "1 1 calc(50% - 8px)",
+        md: "1 1 calc(25% - 12px)",
+      },
+    }}
+  >
+    <Typography variant="body2">Total Produk</Typography>
+    <Typography variant="h6" fontWeight={600}>
+      {summary.totalProducts}
+    </Typography>
+  </Paper>
+</Box>
+
+      {/* ================= CHART AREA ================= */}
+      <Box
+        display="flex"
+        flexDirection={{ xs: "column", md: "row" }}
+        gap={2}
+      >
+        {/* LEFT */}
+        <Box flex={7} display="flex">
+          <Paper sx={{ p: 2, flex: 1 }}>
+            <Box display="flex" justifyContent="space-between" mb={2}>
+              <Typography fontWeight={600}>Tren Penjualan</Typography>
+              <ButtonGroup size="small">
+                <Button
+                  variant={mode === "revenue" ? "contained" : "outlined"}
+                  onClick={() => setMode("revenue")}
+                >
+                  Pendapatan
+                </Button>
+                <Button
+                  variant={mode === "transaction" ? "contained" : "outlined"}
+                  onClick={() => setMode("transaction")}
+                >
+                  Transaksi
+                </Button>
+              </ButtonGroup>
+            </Box>
+
+            <TrendLineChart
+              title={
+                mode === "revenue"
+                  ? "Grafik Pendapatan"
+                  : "Grafik Transaksi"
+              }
+              data={lineData}
+            />
+          </Paper>
+        </Box>
+
+        {/* RIGHT */}
+        <Box flex={5} display="flex" flexDirection="column" gap={2}>
+          <Paper sx={{ p: 2 }}>
+            <Typography variant="body2">
+              Pendapatan 48 Jam Terakhir
+            </Typography>
+            <Typography variant="h6" fontWeight={600}>
+              Rp {revenue48h.toLocaleString()}
+            </Typography>
+          </Paper>
+
+          <Paper sx={{ p: 2 }}>
+            <Typography fontWeight={600} mb={1}>
+              Jam Ramai Transaksi
+            </Typography>
+            <HourBarChart data={hourlyData} />
+          </Paper>
+        </Box>
+      </Box>
+
+      {/* ================= TABLE AREA ================= */}
+      <Box
+        display="flex"
+        flexDirection={{ xs: "column", md: "row" }}
+        gap={2}
+        mt={2}
+      >
+        <Box flex={7}>
+          <Paper sx={{ p: 2 }}>
+            <Typography fontWeight={600} mb={1}>
+              Produk Paling Laris
+            </Typography>
+            <BestSellerTable data={bestSeller} />
+          </Paper>
+        </Box>
+
+        <Box flex={5}>
+          <Paper sx={{ p: 2 }}>
+            <Typography fontWeight={600} mb={1}>
+              Produk Terbaru
+            </Typography>
+            <LatestProductTable data={latestProducts} />
+          </Paper>
+        </Box>
+      </Box>
+
+    </Box>
+  );
 };
 
 export default ProductsAnalisisPage;

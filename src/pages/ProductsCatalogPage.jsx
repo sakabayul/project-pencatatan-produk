@@ -111,9 +111,7 @@ export default function ProductCatalogPage() {
   const loading = productsLoaded && guardsLoaded;
   if (!loading) {
     return (
-      <>
-        <AnimatedLoading text="Menyiapkan Data Katalog Produk..." />
-      </>
+      <AnimatedLoading text="Menyiapkan Data Katalog Produk..." />
     );
   }
 
@@ -244,8 +242,8 @@ export default function ProductCatalogPage() {
   } else {
     return (
       <EmptyState
-        title="Katalog Produk Kosong"
-        description="Silakan tambahkan produk terlebih dahulu di halaman Produk."
+        title="Tidak Bisa Akses Katalog"
+        description="Silakan tambahkan produk & penjaga terlebih dahulu."
       />
     );
   }

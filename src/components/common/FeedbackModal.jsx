@@ -61,7 +61,7 @@ const FeedbackModal = ({
           onClick={onClose}
           sx={{ minWidth: 120 }}
         >
-          OK, Mengerti
+          OK
         </Button>
       </DialogActions>
     </Dialog>

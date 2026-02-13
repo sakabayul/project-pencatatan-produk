@@ -17,20 +17,19 @@ import { deleteProduct } from "@/services/productService";
 import ProductFormModal from "@/components/products/ProductFormModal";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FeedbackModal from "@/components/common/FeedbackModal";
+import { useProductsPageState } from "@/features/products/useProductsPageState";
 
 export default function StockNotification() {
   const { user } = useAuth();
   const [anchorEl, setAnchorEl] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [selected, setSelected] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [openConfirm, setOpenConfirm] = useState(false);
-
-  const [feedback, setFeedback] = useState({
-    open: false,
-    status: "success",
-    message: "",
-  });
+  const { state, dispatch } = useProductsPageState();
+  const {
+    products,
+    selected,
+    open,
+    openConfirm,
+    feedback,
+  } = state;
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -38,9 +37,29 @@ export default function StockNotification() {
   useEffect(() => {
     if (!user?.workspaceId) return;
 
-    const unsub = listenProducts(user.workspaceId, setProducts);
+    dispatch({ type: "SET_LOADING", payload: true });
+
+    const unsub = listenProducts(
+      user.workspaceId,
+      (data) => {
+        dispatch({ type: "SET_PRODUCTS", payload: data });
+      },
+      (error) => {
+        console.error(error)
+        dispatch({
+          type: "SET_FEEDBACK",
+          payload: {
+            open: true,
+            status: "error",
+            message: "Gagal mengambil produk",
+          },
+        });
+      }
+    );
+
     return () => unsub();
-  }, [user?.workspaceId]);
+  }, [user?.workspaceId, dispatch]);
+
 
   // 🔁 LOGIC SAMA PERSIS SEPERTI SEBELUMNYA
   const notifications = useMemo(() => {
@@ -54,8 +73,14 @@ export default function StockNotification() {
   if (notifications.length === 0) return null;
 
   const handleEdit = (product) => {
-    setSelected(product);
-    setOpen(true);
+    dispatch({ type: "OPEN_MODAL", payload: product });
+  };
+
+  const closeFeedback = () => {
+    dispatch({
+      type: "SET_FEEDBACK",
+      payload: { ...feedback, open: false },
+    });
   };
 
   return (
@@ -143,37 +168,43 @@ export default function StockNotification() {
       <ProductFormModal
         open={open}
         data={selected}
-        onClose={() => setOpen(false)}
-        setFeedback={setFeedback}
-        setOpenConfirm={setOpenConfirm}
+        onClose={() => {
+          dispatch({ type: "CLOSE_MODAL" });
+        }}
+        dispatch={dispatch}
       />
 
       <ConfirmDialog
         open={Boolean(openConfirm)}
-        title={`Hapus produk "${selected.name}"?`}
+        title={`Hapus produk "${selected?.name}"?`}
         description="Produk yang dihapus tidak dapat dikembalikan."
         confirmText="Ya, Hapus"
         dangerNote="Pastikan produk ini sudah tidak digunakan dalam transaksi."
-        onCancel={() => setOpenConfirm(false)}
+        onCancel={() => dispatch({ type: "CLOSE_CONFIRM" })}
         onConfirm={async () => {
           try {
-            await deleteProduct(selected.id)
-            setOpenConfirm(false)
-            setOpen(false)
+            await deleteProduct(selected.id);
 
-            setFeedback({
-              open: true,
-              status: "success",
-              title: "Produk berhasil dihapus",
-              message: "Data produk telah berhasil dihapus dari sistem.",
+            dispatch({ type: "CLOSE_CONFIRM" });
+            dispatch({ type: "CLOSE_MODAL" });
+
+            dispatch({
+              type: "SET_FEEDBACK",
+              payload: {
+                open: true,
+                status: "success",
+                message: "Produk berhasil dihapus",
+              },
             });
           } catch (error) {
-            console.error(error);
-            setFeedback({
-              open: true,
-              status: "error",
-              title: "Gagal menghapus produk",
-              message: "Terjadi kesalahan saat menghapus data.",
+            console.error(error)
+            dispatch({
+              type: "SET_FEEDBACK",
+              payload: {
+                open: true,
+                status: "error",
+                message: "Terjadi kesalahan saat menghapus data.",
+              },
             });
           }
         }}
@@ -183,7 +214,7 @@ export default function StockNotification() {
         open={feedback.open}
         status={feedback.status}
         message={feedback.message}
-        onClose={() => setFeedback({ ...feedback, open: false })}
+        onClose={closeFeedback}
       />
     </>
   );

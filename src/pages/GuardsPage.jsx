@@ -1,5 +1,4 @@
 import { Box, Typography, Grid, TextField, Button } from "@mui/material";
-import { useState } from "react";
 import GuardsTable from "@/components/guards/GuardsTable";
 import GuardFormModal from "@/components/guards/GuardFormModal";
 import { Add } from "@mui/icons-material";
@@ -9,22 +8,20 @@ import { useAuth } from "@/app/hooks";
 import { listenGuards } from "@/services/guardService";
 import AnimatedLoading from "@/components/common/AnimatedLoading";
 import FeedbackModal from "@/components/common/FeedbackModal";
+import { useGuardsPageState } from "@/features/guards/useGuardsPageState";
 
 export default function GuardsPage() {
   const { user } = useAuth();
-
-  const [guards, setGuards] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [search, setSearch] = useState("");
-
-  const [feedback, setFeedback] = useState({
-    open: false,
-    status: "success",
-    message: "",
-  });
+  const { state, dispatch } = useGuardsPageState();
+  const {
+    guards,
+    loading,
+    open,
+    openConfirm,
+    selected,
+    search,
+    feedback
+  } = state;
 
   // ======================
   // 🔥 LISTEN FIRESTORE
@@ -32,13 +29,29 @@ export default function GuardsPage() {
   useEffect(() => {
     if (!user?.workspaceId) return;
 
-    const unsub = listenGuards(user.workspaceId, (data) => {
-      setGuards(data);
-      setLoading(false);
-    });
+    dispatch({ type: "SET_LOADING", payload: true });
 
-    return () => unsub();
-  }, [user?.workspaceId]);
+    const unsubscribe = listenGuards(
+      user.workspaceId,
+      (data) => {
+        dispatch({ type: "SET_GUARDS", payload: data });
+      },
+      (error) => {
+        console.error(error);
+        dispatch({ type: "SET_LOADING", payload: false });
+        dispatch({
+          type: "SET_FEEDBACK",
+          payload: {
+            open: true,
+            status: "error",
+            message: "Internet tidak ada!",
+          },
+        });
+      },
+    );
+
+    return () => unsubscribe?.();
+  }, [user?.workspaceId, dispatch]);
 
   // ======================
   // 🔍 FILTER & HANDLE
@@ -49,145 +62,148 @@ export default function GuardsPage() {
     );
   }, [guards, search]);
   const handleAdd = () => {
-    setSelected(null);
-    setOpen(true);
+    dispatch({ type: "OPEN_MODAL", payload: null });
   };
   const handleEdit = (guard) => {
-    setSelected(guard);
-    setOpen(true);
+    dispatch({ type: "OPEN_MODAL", payload: guard });
   };
-
+  const closeFeedback = () => {
+    dispatch({
+      type: "SET_FEEDBACK",
+      payload: { ...feedback, open: false },
+    });
+  };
+  console.log("Guards:", guards);
   // ======================
   // 🌀 STATE LOADING
   // ======================
   if (loading) {
     return (
-      <>
-        <AnimatedLoading text="Menyiapkan Data Penjaga..." />
-      </>
+      <AnimatedLoading text="Menyiapkan Data Penjaga..." />
     );
   }
 
   // ======================
   // 🖥️ UI
   // ======================
-  if (guards.length !== 0) {
-    return (
-      <Box mb={10}>
-        {/* HEADER */}
-        <Box
-          display="flex"
-          justifyContent="space-between"
-          alignItems="center"
-          mb={3}
-        >
-          <Box>
-            <Typography variant="h5" fontWeight={600}>
-              Data Penjaga
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Kelola data penjaga yang bertugas. Data ini akan digunakan pada
-              saat pencatatan penjualan.
-            </Typography>
+  return (
+    <>
+      {guards.length !== 0 ? (
+        <Box mb={10}>
+          {/* HEADER */}
+          <Box
+            display="flex"
+            justifyContent="space-between"
+            alignItems="center"
+            mb={3}
+          >
+            <Box>
+              <Typography variant="h5" fontWeight={600}>
+                Data Penjaga
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Kelola data penjaga yang bertugas. Data ini akan digunakan pada
+                saat pencatatan penjualan.
+              </Typography>
+            </Box>
+
+            <Button
+              variant="contained"
+              onClick={handleAdd}
+              sx={{ height: 40, ml: 3 }}
+            >
+              <Add />
+            </Button>
           </Box>
 
-          <Button variant="contained" onClick={handleAdd} sx={{ height: 40, ml: 3 }}>
-            <Add />
-          </Button>
-        </Box>
+          {/* FILTER & ACTION */}
+          <Box
+            p={1}
+            mb={3}
+            sx={{
+              borderRadius: 2,
+              border: "1px solid",
+              borderColor: "divider",
+              backgroundColor: "background.paper",
+            }}
+          >
+            <Typography variant="subtitle1" fontWeight={600} mb={1}>
+              Search Data
+            </Typography>
 
-        {/* FILTER & ACTION */}
-        <Box
-          p={1}
-          mb={3}
-          sx={{
-            borderRadius: 2,
-            border: "1px solid",
-            borderColor: "divider",
-            backgroundColor: "background.paper",
-          }}
-        >
-          <Typography variant="subtitle1" fontWeight={600} mb={1}>
-            Search Data
-          </Typography>
+            <Typography variant="body2" color="text.secondary" mb={2}>
+              Gunakan filter di bawah untuk mempersempit data penjaga yang ingin
+              ditampilkan.
+            </Typography>
 
-          <Typography variant="body2" color="text.secondary" mb={2}>
-            Gunakan filter di bawah untuk mempersempit data penjaga yang ingin
-            ditampilkan.
-          </Typography>
+            <Grid container spacing={2} alignItems="center">
+              {/* SEARCH */}
+              <Grid item xs={12} md={6}>
+                <TextField
+                  label="Cari Penjaga"
+                  placeholder="Masukkan nama penjaga"
+                  size="small"
+                  fullWidth
+                  onChange={(e) =>
+                    dispatch({ type: "SET_SEARCH", payload: e.target.value })
+                  }
+                  helperText="Pencarian berdasarkan nama penjaga"
+                  sx={{
+                    width: {
+                      xs: 200, // mobile
+                      md: 250, // desktop
+                    },
+                  }}
+                />
+              </Grid>
 
-          <Grid container spacing={2} alignItems="center">
-            {/* SEARCH */}
-            <Grid
-              item
-              xs={12}
-              md={6}
-            >
-              <TextField
-                label="Cari Penjaga"
-                placeholder="Masukkan nama penjaga"
-                size="small"
-                fullWidth
-                onChange={(e) => setSearch(e.target.value)}
-                helperText="Pencarian berdasarkan nama penjaga"
-                sx={{
-                  width: {
-                    xs: 200, // mobile
-                    md: 250, // desktop
-                  },
-                }}
-              />
+              {/* ADD BUTTON */}
+              <Grid
+                item
+                xs={12}
+                md={6}
+                display="flex"
+                justifyContent={{ xs: "flex-start", md: "flex-end" }}
+              ></Grid>
             </Grid>
+          </Box>
 
-            {/* ADD BUTTON */}
-            <Grid
-              item
-              xs={12}
-              md={6}
-              display="flex"
-              justifyContent={{ xs: "flex-start", md: "flex-end" }}
-            ></Grid>
-          </Grid>
+          {/* TABLE */}
+          <GuardsTable
+            filtered={filtered}
+            selected={selected}
+            onEdit={handleEdit}
+            openConfirm={openConfirm}
+            dispatch={dispatch}
+            onClose={() => {
+              dispatch({ type: "CLOSE_MODAL" });
+            }}
+          />
         </Box>
-
-        {/* TABLE */}
-        <GuardsTable filtered={filtered} onEdit={handleEdit} setFeedback={setFeedback} />
-
-        {/* MODAL */}
-        <GuardFormModal
-          open={open}
-          data={selected}
-          onClose={() => {
-            setOpen(false);
-          }}
-          setFeedback={setFeedback}
-        />
-
-        <FeedbackModal
-          open={feedback.open}
-          status={feedback.status}
-          message={feedback.message}
-          onClose={() => setFeedback({ ...feedback, open: false })}
-        />
-      </Box>
-    );
-  } else {
-    return (
-      <>
+      ) : (
         <EmptyState
           title="Tidak ada data penjaga"
           description="Silakan tambahkan data penjaga baru untuk memulai."
           handleAdd={handleAdd}
         />
+      )}
 
-        <GuardFormModal
-          open={open}
-          data={selected}
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      </>
-    );
-  }
+      {/* MODAL */}
+      <GuardFormModal
+        open={open}
+        data={selected}
+        onClose={() => {
+          dispatch({ type: "CLOSE_MODAL" });
+        }}
+        dispatch={dispatch}
+      />
+
+      <FeedbackModal
+        open={feedback.open}
+        status={feedback.status}
+        message={feedback.message}
+        onClose={closeFeedback}
+      />
+    </>
+  );
 }

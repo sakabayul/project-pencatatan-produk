@@ -34,7 +34,7 @@ export const groupSalesByDate = (sales) => {
     // ⛔ skip data rusak
     if (!dateObj || !dateObj.isValid()) return acc;
 
-    const dateKey = dateObj.format("YYYY-MM-DD");
+    const dateKey = dateObj.format("DD MMM YYYY");
 
     if (!acc[dateKey]) {
       acc[dateKey] = [];
