@@ -166,6 +166,7 @@ export default function StockNotification() {
 
       {/* MODAL */}
       <ProductFormModal
+        products={products}
         open={open}
         data={selected}
         onClose={() => {

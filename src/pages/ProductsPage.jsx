@@ -228,6 +228,7 @@ export default function ProductsPage() {
 
       {/* MODAL */}
       <ProductFormModal
+        products={products}
         open={open}
         data={selected}
         onClose={() => {

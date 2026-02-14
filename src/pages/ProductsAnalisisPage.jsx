@@ -80,12 +80,12 @@ const ProductsAnalisisPage = () => {
   // ================= CALC =================
   const filteredSales = useMemo(
     () => filterSalesByRange(sales, range),
-    [sales, range]
+    [sales, range],
   );
 
   const summary = useMemo(
     () => calculateSummary(filteredSales, products),
-    [filteredSales, products]
+    [filteredSales, products],
   );
 
   const lineData = useMemo(() => {
@@ -95,11 +95,14 @@ const ProductsAnalisisPage = () => {
   }, [filteredSales, mode]);
 
   const revenue48h = useMemo(() => calculateRevenueLast48Hours(sales), [sales]);
-  const hourlyData = useMemo(() => calculateTransactionsPerHour(sales), [sales]);
+  const hourlyData = useMemo(
+    () => calculateTransactionsPerHour(sales),
+    [sales],
+  );
 
   const bestSeller = useMemo(
     () => calculateBestSellerProducts(filteredSales, products),
-    [filteredSales, products]
+    [filteredSales, products],
   );
 
   const latestProducts = useMemo(() => getLatestProducts(products), [products]);
@@ -120,7 +123,6 @@ const ProductsAnalisisPage = () => {
 
   return (
     <Box>
-
       {/* ================= HEADER ================= */}
       <Box
         display="flex"
@@ -153,83 +155,74 @@ const ProductsAnalisisPage = () => {
       </Box>
 
       {/* ================= KPI CARDS ================= */}
-      <Box
-  display="flex"
-  flexWrap="wrap"
-  gap={2}
-  mb={2}
->
-  <Paper
-    sx={{
-      p: 2,
-      flex: {
-        xs: "1 1 calc(50% - 8px)",  // 👉 2 per baris di mobile
-        sm: "1 1 calc(50% - 8px)",  // tetap 2 di tablet kecil
-        md: "1 1 calc(25% - 12px)", // 👉 4 per baris di desktop
-      },
-    }}
-  >
-    <Typography variant="body2">Total Pendapatan</Typography>
-    <Typography variant="h6" fontWeight={600}>
-      Rp {summary.totalRevenue.toLocaleString()}
-    </Typography>
-  </Paper>
+      <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
+        <Paper
+          sx={{
+            p: 2,
+            flex: {
+              xs: "1 1 calc(50% - 8px)", // 👉 2 per baris di mobile
+              sm: "1 1 calc(50% - 8px)", // tetap 2 di tablet kecil
+              md: "1 1 calc(25% - 12px)", // 👉 4 per baris di desktop
+            },
+          }}
+        >
+          <Typography variant="body2">Total Pendapatan</Typography>
+          <Typography variant="h6" fontWeight={600}>
+            Rp {summary.totalRevenue.toLocaleString()}
+          </Typography>
+        </Paper>
 
-  <Paper
-    sx={{
-      p: 2,
-      flex: {
-        xs: "1 1 calc(50% - 8px)",
-        sm: "1 1 calc(50% - 8px)",
-        md: "1 1 calc(25% - 12px)",
-      },
-    }}
-  >
-    <Typography variant="body2">Jumlah Transaksi</Typography>
-    <Typography variant="h6" fontWeight={600}>
-      {summary.totalTransactions}
-    </Typography>
-  </Paper>
+        <Paper
+          sx={{
+            p: 2,
+            flex: {
+              xs: "1 1 calc(50% - 8px)",
+              sm: "1 1 calc(50% - 8px)",
+              md: "1 1 calc(25% - 12px)",
+            },
+          }}
+        >
+          <Typography variant="body2">Jumlah Transaksi</Typography>
+          <Typography variant="h6" fontWeight={600}>
+            {summary.totalTransactions}
+          </Typography>
+        </Paper>
 
-  <Paper
-    sx={{
-      p: 2,
-      flex: {
-        xs: "1 1 calc(50% - 8px)",
-        sm: "1 1 calc(50% - 8px)",
-        md: "1 1 calc(25% - 12px)",
-      },
-    }}
-  >
-    <Typography variant="body2">Produk Terjual</Typography>
-    <Typography variant="h6" fontWeight={600}>
-      {summary.totalItemsSold}
-    </Typography>
-  </Paper>
+        <Paper
+          sx={{
+            p: 2,
+            flex: {
+              xs: "1 1 calc(50% - 8px)",
+              sm: "1 1 calc(50% - 8px)",
+              md: "1 1 calc(25% - 12px)",
+            },
+          }}
+        >
+          <Typography variant="body2">Produk Terjual</Typography>
+          <Typography variant="h6" fontWeight={600}>
+            {summary.totalItemsSold}
+          </Typography>
+        </Paper>
 
-  <Paper
-    sx={{
-      p: 2,
-      flex: {
-        xs: "1 1 calc(50% - 8px)",
-        sm: "1 1 calc(50% - 8px)",
-        md: "1 1 calc(25% - 12px)",
-      },
-    }}
-  >
-    <Typography variant="body2">Total Produk</Typography>
-    <Typography variant="h6" fontWeight={600}>
-      {summary.totalProducts}
-    </Typography>
-  </Paper>
-</Box>
+        <Paper
+          sx={{
+            p: 2,
+            flex: {
+              xs: "1 1 calc(50% - 8px)",
+              sm: "1 1 calc(50% - 8px)",
+              md: "1 1 calc(25% - 12px)",
+            },
+          }}
+        >
+          <Typography variant="body2">Produk Terdaftar</Typography>
+          <Typography variant="h6" fontWeight={600}>
+            {summary.totalProducts}
+          </Typography>
+        </Paper>
+      </Box>
 
       {/* ================= CHART AREA ================= */}
-      <Box
-        display="flex"
-        flexDirection={{ xs: "column", md: "row" }}
-        gap={2}
-      >
+      <Box display="flex" flexDirection={{ xs: "column", md: "row" }} gap={2}>
         {/* LEFT */}
         <Box flex={7} display="flex">
           <Paper sx={{ p: 2, flex: 1 }}>
@@ -253,9 +246,7 @@ const ProductsAnalisisPage = () => {
 
             <TrendLineChart
               title={
-                mode === "revenue"
-                  ? "Grafik Pendapatan"
-                  : "Grafik Transaksi"
+                mode === "revenue" ? "Grafik Pendapatan" : "Grafik Transaksi"
               }
               data={lineData}
             />
@@ -265,9 +256,7 @@ const ProductsAnalisisPage = () => {
         {/* RIGHT */}
         <Box flex={5} display="flex" flexDirection="column" gap={2}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="body2">
-              Pendapatan 48 Jam Terakhir
-            </Typography>
+            <Typography variant="body2">Pendapatan 48 Jam Terakhir</Typography>
             <Typography variant="h6" fontWeight={600}>
               Rp {revenue48h.toLocaleString()}
             </Typography>
@@ -288,6 +277,7 @@ const ProductsAnalisisPage = () => {
         flexDirection={{ xs: "column", md: "row" }}
         gap={2}
         mt={2}
+        mb={10}
       >
         <Box flex={7}>
           <Paper sx={{ p: 2 }}>
@@ -307,7 +297,6 @@ const ProductsAnalisisPage = () => {
           </Paper>
         </Box>
       </Box>
-
     </Box>
   );
 };

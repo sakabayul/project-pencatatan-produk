@@ -7,6 +7,7 @@ import {
   TextField,
   Typography,
   Box,
+  Autocomplete,
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/app/hooks";
@@ -20,6 +21,7 @@ const EMPTY_FORM = {
 };
 
 export default function ProductFormModal({
+  products,
   open,
   data,
   onClose,
@@ -36,16 +38,16 @@ export default function ProductFormModal({
     if (data) {
       setOriginalData({
         name: data.name ?? "",
-        priceBuy: String(data.priceBuy ?? ""),
-        priceSell: String(data.priceSell ?? ""),
-        stock: String(data.stock ?? ""),
+        priceBuy: Number(data.priceBuy ?? 0),
+        priceSell: Number(data.priceSell ?? 0),
+        stock: Number(data.stock ?? 0),
       });
 
       setForm({
         name: data.name ?? "",
-        priceBuy: String(data.priceBuy ?? ""),
-        priceSell: String(data.priceSell ?? ""),
-        stock: String(data.stock ?? ""),
+        priceBuy: Number(data.priceBuy ?? 0),
+        priceSell: Number(data.priceSell ?? 0),
+        stock: Number(data.stock ?? 0),
       });
     } else {
       setForm(EMPTY_FORM);
@@ -55,7 +57,7 @@ export default function ProductFormModal({
   const isChanged = JSON.stringify(form) !== JSON.stringify(originalData);
 
   // ======================
-  // 🚀 SUBMIT
+  // 🚀 HANDLE
   // ======================
   const handleSubmit = async () => {
     if (!form.name) return alert("Nama produk wajib diisi");
@@ -102,6 +104,9 @@ export default function ProductFormModal({
       setLoading(false);
     }
   };
+  const isDuplicate = products.some(
+    p => p.name.toLowerCase() === form.name.toLowerCase()
+  )
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -117,6 +122,9 @@ export default function ProductFormModal({
         </Typography>
       </DialogTitle>
 
+      {/* ======================
+        🧾 Body
+       ====================== */}
       <DialogContent dividers>
         {/* ======================
           📦 INFO PRODUK
@@ -125,15 +133,29 @@ export default function ProductFormModal({
           Informasi Produk
         </Typography>
 
-        <TextField
-          label="Nama Produk"
-          placeholder="Contoh: Air Mineral 600ml"
-          fullWidth
-          margin="dense"
+        <Autocomplete
+          freeSolo
+          options={products.map((p) => p.name)}
           value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          helperText="Nama akan tampil di katalog dan struk penjualan"
+          onInputChange={(event, newValue) => {
+            setForm({ ...form, name: newValue })
+          }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Nama Produk"
+              placeholder="Contoh: Air Mineral 600ml"
+              margin="dense"
+              helperText="Pilih dari produk yang sudah ada atau ketik nama baru"
+              fullWidth
+            />
+          )}
         />
+        {isDuplicate && !data && (
+          <Typography color="warning.main" fontSize={12} mt={0.5}>
+            ⚠️ Produk mirip sudah ada: "{form?.name}"
+          </Typography>
+        )}
 
         {/* ======================
           💰 HARGA
@@ -144,30 +166,54 @@ export default function ProductFormModal({
 
         <TextField
           label="Harga Beli / Modal"
-          type="number"
+          type="text"
           fullWidth
           margin="dense"
           value={form.priceBuy}
-          onChange={(e) =>
-            setForm({ ...form, priceBuy: Number(e.target.value) })
-          }
+          onChange={(e) =>{
+            let value = e.target.value;
+
+            // Hanya angka
+            value = value.replace(/\D/g, "");
+
+            // Hapus leading zero (kecuali kalau memang 0)
+            value = value.replace(/^0+(?!$)/, "");
+
+            const numericValue = Number(value);
+
+            setForm({ ...form, priceBuy: numericValue })
+          }}
           helperText="Harga saat Anda membeli produk dari supplier"
           InputProps={{
+            inputMode: "numeric",
+            pattern: "[0-9]*",
             startAdornment: <Typography sx={{ mr: 1 }}>Rp.</Typography>,
           }}
         />
 
         <TextField
           label="Harga Jual"
-          type="number"
+          type="text"
           fullWidth
           margin="dense"
           value={form.priceSell}
-          onChange={(e) =>
-            setForm({ ...form, priceSell: Number(e.target.value) })
-          }
+          onChange={(e) =>{
+            let value = e.target.value;
+
+            // Hanya angka
+            value = value.replace(/\D/g, "");
+
+            // Hapus leading zero (kecuali kalau memang 0)
+            value = value.replace(/^0+(?!$)/, "");
+
+            const numericValue = Number(value);
+
+            setForm({ ...form, priceSell: numericValue })
+          }}
           helperText="Harga yang dibayar pelanggan"
           InputProps={{
+            inputMode: "numeric",
+            pattern: "[0-9]*",
             startAdornment: <Typography sx={{ mr: 1 }}>Rp.</Typography>,
           }}
         />
@@ -204,14 +250,26 @@ export default function ProductFormModal({
 
         <TextField
           label="Jumlah Stok"
-          type="number"
+          type="text"
           fullWidth
           margin="dense"
           value={form.stock}
-          inputProps={{ min: 0 }}
+          inputProps={{
+            inputMode: "numeric",
+            pattern: "[0-9]*",
+          }}
           onChange={(e) => {
-            const value = Math.max(0, Number(e.target.value));
-            setForm({ ...form, stock: value });
+            let value = e.target.value;
+
+            // Hanya angka
+            value = value.replace(/\D/g, "");
+
+            // Hapus leading zero (kecuali kalau memang 0)
+            value = value.replace(/^0+(?!$)/, "");
+
+            const numericValue = Math.max(0, Number(value));
+
+            setForm({ ...form, stock: numericValue });
           }}
           helperText="Jumlah barang yang tersedia saat ini"
         />
@@ -257,7 +315,7 @@ export default function ProductFormModal({
               ? "Menyimpan Produk..."
               : data
                 ? "Simpan"
-                : "Simpan Produk"}
+                : "Tambah Produk"}
           </Button>
         </Box>
       </DialogActions>

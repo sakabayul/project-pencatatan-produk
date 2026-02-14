@@ -73,7 +73,7 @@ export default function GuardsPage() {
       payload: { ...feedback, open: false },
     });
   };
-  console.log("Guards:", guards);
+
   // ======================
   // 🌀 STATE LOADING
   // ======================

@@ -199,7 +199,7 @@ export default function GuardFormModal({
             {loading
               ? "Menyimpan Data..."
               : data
-                ? "Simpan Perubahan"
+                ? "Simpan"
                 : "Tambah Penjaga"}
           </Button>
         </Box>
