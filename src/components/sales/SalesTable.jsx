@@ -43,117 +43,130 @@ export default function SalesTable({ sales, guards, products }) {
     page * rowsPerPage + rowsPerPage,
   );
 
-  return (
-    <Paper>
-      <TableContainer>
-        <Table sx={{ minWidth: 650 }}>
-          <TableHead>
-            <TableRow>
-              <TableCell>Tanggal</TableCell>
-              <TableCell align="center">Jenis</TableCell>
-              <TableCell>Total Harga</TableCell>
-              <TableCell>Keuntungan</TableCell>
-              <TableCell>Metode Bayar</TableCell>
-              <TableCell>Kasir</TableCell>
-            </TableRow>
-          </TableHead>
-
-          <TableBody>
-            {paged.map((sale) => {
-              const summary = calculateSaleSummary(sale);
-              const isProfit = summary.laba >= 0;
-
-              return (
-                <TableRow
-                  key={sale.id}
-                  hover
-                  sx={{ cursor: "pointer" }}
-                  onClick={() => {
-                    setDetail(sale)
-                  }}
-                >
-                  {/* TANGGAL */}
-                  <TableCell>
-                    <Typography fontWeight={500}>
-                      {parseDate(sale.createdAt)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {parseHour(sale.createdAt)}
-                    </Typography>
-                  </TableCell>
-
-                  {/* ITEM */}
-                  <TableCell align="center">
-                    <Typography fontWeight={600}>
-                      {summary.totalProduk}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Jenis
-                    </Typography>
-                  </TableCell>
-
-                  {/* RINGKASAN HARGA */}
-                  <TableCell>
-                    <Typography fontWeight={600}>
-                      Rp {summary.totalJual.toLocaleString("id-ID")}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Modal: Rp {summary.totalAsli.toLocaleString("id-ID")}
-                    </Typography>
-                  </TableCell>
-
-                  {/* KEUNTUNGAN */}
-                  <TableCell>
-                    <Typography
-                      fontWeight={600}
-                      color={isProfit ? "success.main" : "error.main"}
-                    >
-                      Rp {summary.laba.toLocaleString("id-ID")}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {isProfit ? "Untung" : "Rugi"}
-                    </Typography>
-                  </TableCell>
-
-                  {/* METODE BAYAR */}
-                  <TableCell>{sale.paymentMethod}</TableCell>
-
-                  {/* KASIR */}
-                  <TableCell>{findNameData(guards, sale.cashierId, "name") || sale.namePenjaga}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      <TablePagination
-        component="div"
-        count={sales.length}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        onPageChange={(_, p) => setPage(p)}
-        onRowsPerPageChange={(e) => {
-          setRowsPerPage(+e.target.value);
-          setPage(1);
-        }}
-      />
-
-      <SalesDetailModal
-        open={!!detail}
-        data={detail}
-        products={products}
-        guards={guards}
-        onClose={() => setDetail(null)}
-        setFeedback={setFeedback}
-      />
-
-      <FeedbackModal
-        open={feedback.open}
-        status={feedback.status}
-        message={feedback.message}
-        onClose={() => setFeedback({ ...feedback, open: false })}
-      />
-    </Paper>
-  );
+  if (paged.length !== 0) {
+    return (
+      <Paper>
+        <TableContainer>
+          <Table sx={{ minWidth: 650 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>Tanggal</TableCell>
+                <TableCell align="center">Jenis</TableCell>
+                <TableCell>Total Harga</TableCell>
+                <TableCell>Keuntungan</TableCell>
+                <TableCell>Metode Bayar</TableCell>
+                <TableCell>Kasir</TableCell>
+              </TableRow>
+            </TableHead>
+  
+            <TableBody>
+              {paged.map((sale) => {
+                const summary = calculateSaleSummary(sale);
+                const isProfit = summary.laba >= 0;
+  
+                return (
+                  <TableRow
+                    key={sale.id}
+                    hover
+                    sx={{ cursor: "pointer" }}
+                    onClick={() => {
+                      setDetail(sale)
+                    }}
+                  >
+                    {/* TANGGAL */}
+                    <TableCell>
+                      <Typography fontWeight={500}>
+                        {parseDate(sale.createdAt)}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {parseHour(sale.createdAt)}
+                      </Typography>
+                    </TableCell>
+  
+                    {/* ITEM */}
+                    <TableCell align="center">
+                      <Typography fontWeight={600}>
+                        {summary.totalProduk}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Jenis
+                      </Typography>
+                    </TableCell>
+  
+                    {/* RINGKASAN HARGA */}
+                    <TableCell>
+                      <Typography fontWeight={600}>
+                        Rp {summary.totalJual.toLocaleString("id-ID")}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Modal: Rp {summary.totalAsli.toLocaleString("id-ID")}
+                      </Typography>
+                    </TableCell>
+  
+                    {/* KEUNTUNGAN */}
+                    <TableCell>
+                      <Typography
+                        fontWeight={600}
+                        color={isProfit ? "success.main" : "error.main"}
+                      >
+                        Rp {summary.laba.toLocaleString("id-ID")}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {isProfit ? "Untung" : "Rugi"}
+                      </Typography>
+                    </TableCell>
+  
+                    {/* METODE BAYAR */}
+                    <TableCell>{sale.paymentMethod}</TableCell>
+  
+                    {/* KASIR */}
+                    <TableCell>{findNameData(guards, sale.cashierId, "name") || sale.namePenjaga}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
+  
+        <TablePagination
+          component="div"
+          count={sales.length}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          onPageChange={(_, p) => setPage(p)}
+          onRowsPerPageChange={(e) => {
+            setRowsPerPage(+e.target.value);
+            setPage(1);
+          }}
+        />
+  
+        <SalesDetailModal
+          open={!!detail}
+          data={detail}
+          products={products}
+          guards={guards}
+          onClose={() => setDetail(null)}
+          setFeedback={setFeedback}
+        />
+  
+        <FeedbackModal
+          open={feedback.open}
+          status={feedback.status}
+          message={feedback.message}
+          onClose={() => setFeedback({ ...feedback, open: false })}
+        />
+      </Paper>
+    );
+  } else {
+    return (
+      <Paper sx={{ p: 4, textAlign: "center" }}>
+        <Typography variant="h6" fontWeight={600}>
+          Penjualan belum ditambahkan
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Tidak ada penjualan yang anda cari.
+        </Typography>
+      </Paper>
+    );
+  }
 }

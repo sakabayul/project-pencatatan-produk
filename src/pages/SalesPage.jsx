@@ -245,7 +245,7 @@ export default function SalesPage() {
             </Grid>
 
             {/* RESET */}
-            <Grid item xs={12}>
+            <Grid item xs={12} sx={{ mt:{ xs: -5, md: -2.5 } }}>
               <Button
                 variant="outlined"
                 color="error"

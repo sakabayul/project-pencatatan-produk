@@ -187,10 +187,10 @@ export default function ProductsPage() {
               <Grid
                 item
                 xs={12}
-                md={5}
                 display="flex"
                 justifyContent={{ xs: "flex-start", md: "flex-end" }}
                 gap={1}
+                sx={{ mt:{ xs: 0, md: -2.5 } }}
               >
                 <Button
                   variant="outlined"
