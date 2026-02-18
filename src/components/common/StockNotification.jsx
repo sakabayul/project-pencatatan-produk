@@ -204,7 +204,7 @@ export default function StockNotification() {
               payload: {
                 open: true,
                 status: "error",
-                message: "Terjadi kesalahan saat menghapus data.",
+                message: "Terjadi kesalahan saat menghapus Produk.",
               },
             });
           }

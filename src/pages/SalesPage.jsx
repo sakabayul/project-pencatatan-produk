@@ -16,6 +16,7 @@ import dayjs from "dayjs";
 import { useAuth } from "@/app/hooks";
 import { listenSales } from "@/services/salesService";
 import { listenGuards } from "@/services/guardService";
+import { listenProducts } from "@/services/productService";
 
 import SalesTable from "@/components/sales/SalesTable";
 import EmptyState from "@/components/common/EmptyState";
@@ -26,8 +27,10 @@ export default function SalesPage() {
 
   const [sales, setSales] = useState([]);
   const [guards, setGuards] = useState([]);
+  const [products, setProducts] = useState([]);
   const [salesLoaded, setSalesLoaded] = useState(false);
   const [guardsLoaded, setGuardsLoaded] = useState(false);
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
   const [filters, setFilters] = useState({
     createdAt: "",
@@ -54,6 +57,7 @@ export default function SalesPage() {
 
     return () => unsub();
   }, [user?.workspaceId]);
+
   useEffect(() => {
     if (!user?.workspaceId) return;
 
@@ -64,6 +68,18 @@ export default function SalesPage() {
 
     return () => unsub();
   }, [user?.workspaceId]);
+
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const unsub = listenProducts(user.workspaceId, (data) => {
+      setProducts(data);
+      setProductsLoaded(true);
+    });
+
+    return () => unsub();
+  }, [user?.workspaceId]);
+
 
   // ======================
   // 🔍 FILTER & SORT
@@ -95,10 +111,10 @@ export default function SalesPage() {
   // ======================
   // 🌀 STATE LOADING
   // ======================
-  const loading = salesLoaded && guardsLoaded;
+  const loading = salesLoaded && guardsLoaded && productsLoaded;
   if (!loading) {
     return (
-      <AnimatedLoading text="Menyiapkan Data Penjualan..." />
+      <AnimatedLoading text="Menyiapkan Penjualan..." />
     );
   }
 
@@ -114,7 +130,7 @@ export default function SalesPage() {
             Riwayat Penjualan
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Lihat dan kelola data penjualan berdasarkan tanggal, metode
+            Lihat dan kelola penjualan berdasarkan tanggal, metode
             pembayaran, dan penjaga toko.
           </Typography>
         </Box>
@@ -131,11 +147,11 @@ export default function SalesPage() {
           }}
         >
           <Typography variant="subtitle1" fontWeight={600} mb={1}>
-            Filter Data
+            Filter
           </Typography>
 
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Gunakan filter di bawah untuk mempersempit data penjualan yang ingin
+            Gunakan filter di bawah untuk mempersempit penjualan yang ingin
             ditampilkan.
           </Typography>
 
@@ -248,13 +264,13 @@ export default function SalesPage() {
         </Box>
 
         {/* TABLE */}
-        <SalesTable sales={filteredSales} />
+        <SalesTable sales={filteredSales} guards={guards} products={products} />
       </Box>
     );
   } else {
     return (
       <EmptyState
-        title="Data Penjualan Kosong"
+        title="Penjualan Tidak Ada"
         description="Belum ada transaksi penjualan"
       />
     );

@@ -226,21 +226,34 @@ export default function KatalogPaymentModal({
                   </TableCell>
                   <TableCell align="center">{item.qty}</TableCell>
                   <TableCell align="right">
-                    <Box>
-                      <Typography
-                        fontWeight={600}
-                        color={
-                          item.qty * item.priceSell > item.qty * item.priceBuy
-                            ? "green"
-                            : "error"
-                        }
-                      >
-                        Rp {(item.qty * item.priceSell).toLocaleString("id-ID")}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Modal: Rp{" "}
-                        {(item.qty * item.priceBuy).toLocaleString("id-ID")}
-                      </Typography>
+                    <Box display="flex" flexDirection="column" alignItems="flex-end">
+                      {(() => {
+                        const totalJual = item.qty * item.priceSell
+                        const totalModal = item.qty * item.priceBuy
+                        const untung = totalJual - totalModal
+
+                        return (
+                          <>
+                            <Typography
+                              fontWeight={600}
+                            >
+                              Rp {totalJual.toLocaleString("id-ID")}
+                            </Typography>
+
+                            <Typography variant="caption" color="text.secondary">
+                              Modal: Rp {totalModal.toLocaleString("id-ID")}
+                            </Typography>
+
+                            <Typography
+                              variant="caption"
+                              color={untung > 0 ? "success.main" : "error.main"}
+                              fontWeight={500}
+                            >
+                              {untung > 0 ? "Untung" : "Rugi"}: Rp {untung.toLocaleString("id-ID")}
+                            </Typography>
+                          </>
+                        )
+                      })()}
                     </Box>
                   </TableCell>
                 </TableRow>

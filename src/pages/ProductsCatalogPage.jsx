@@ -111,7 +111,7 @@ export default function ProductCatalogPage() {
   const loading = productsLoaded && guardsLoaded;
   if (!loading) {
     return (
-      <AnimatedLoading text="Menyiapkan Data Katalog Produk..." />
+      <AnimatedLoading text="Menyiapkan Katalog Produk..." />
     );
   }
 
@@ -144,11 +144,11 @@ export default function ProductCatalogPage() {
           }}
         >
           <Typography variant="subtitle1" fontWeight={600} mb={1}>
-            Search Data
+            Search Produk
           </Typography>
 
           <Typography variant="body2" color="text.secondary" mb={2}>
-            Gunakan filter di bawah untuk mempersempit data penjaga yang ingin
+            Gunakan filter di bawah untuk mempersempit produk yang ingin
             ditampilkan.
           </Typography>
 
@@ -156,7 +156,7 @@ export default function ProductCatalogPage() {
             <Grid item xs={12} md={6}>
               <TextField
                 label="Cari Produk"
-                placeholder="Ketik nama produk, contoh: Aqua, Sabun"
+                placeholder="contoh: Aqua, Sabun"
                 size="small"
                 fullWidth
                 value={search}

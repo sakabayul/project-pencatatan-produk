@@ -197,7 +197,7 @@ export default function GuardFormModal({
             }
           >
             {loading
-              ? "Menyimpan Data..."
+              ? "Menyimpan..."
               : data
                 ? "Simpan"
                 : "Tambah Penjaga"}

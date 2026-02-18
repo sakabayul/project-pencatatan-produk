@@ -19,12 +19,15 @@ import { useState } from "react";
 import { parseDateHour } from "@/utils/helper";
 import { deleteSaleById } from "@/services/salesService";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { findNameData } from "@/utils/helper";
 
 export default function SalesDetailModal({
   open,
   data,
+  products,
+  guards,
   onClose,
-  setFeedback
+  setFeedback,
 }) {
   const [openConfirm, setOpenConfirm] = useState(false);
 
@@ -89,7 +92,7 @@ export default function SalesDetailModal({
           {/* ================= INFO TRANSAKSI ================= */}
           <Box display="flex" flexWrap="wrap" gap={2} mb={2}>
             <Chip label={`Pembayaran: ${data.paymentMethod}`} />
-            <Chip label={`Penjaga: ${data.namePenjaga}`} />
+            <Chip label={`Penjaga: ${findNameData(guards, data.cashierId, "name") || data.namePenjaga}`} />
             <Chip label={`Total Item: ${totals.totalItem}`} />
           </Box>
 
@@ -130,7 +133,7 @@ export default function SalesDetailModal({
 
                   return (
                     <TableRow key={index}>
-                      <TableCell>{item.name}</TableCell>
+                      <TableCell>{findNameData(products, item.productId, "name") || item.name}</TableCell>
                       <TableCell>
                         <Typography fontWeight={600}>
                           Rp {item.priceSell.toLocaleString("id-ID")}

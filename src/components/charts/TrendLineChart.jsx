@@ -23,7 +23,7 @@ const TrendLineChart = ({ title, data }) => {
           }
 
           // hitung interval supaya total label max 5
-          const maxLabels = 5;
+          const maxLabels = 4;
           const step = Math.ceil(total / maxLabels);
 
           // tampilkan label sesuai interval

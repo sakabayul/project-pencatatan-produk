@@ -8,15 +8,19 @@ import {
   Avatar,
   Box,
 } from "@mui/material"
-import AccountCircle from "@mui/icons-material/AccountCircle"
 import LogoutIcon from "@mui/icons-material/Logout"
+import AccountCircle from "@mui/icons-material/AccountCircle"
+import FileDownloadIcon from "@mui/icons-material/FileDownload"
 import ConfirmDialog from "@/components/common/ConfirmDialog"
 import { useAuth } from "@/app/hooks"
+import { useNavigate } from "react-router-dom"
 
 export default function UserMenu() {
   const { user, logout } = useAuth()
   const [anchorEl, setAnchorEl] = useState(null)
   const [openModal, setOpenModal] = useState(false)
+  
+  const navigate = useNavigate()
 
   if (!user) return null
 
@@ -87,9 +91,24 @@ export default function UserMenu() {
         <Divider />
 
         {/* AKSI */}
+        <Box sx={{ my: 1}}>
+          <MenuItem
+            onClick={() => {
+              navigate("/export")
+              handleClose()
+            }}
+            sx={{ gap: 1, pr: 2 }}
+          >
+            <FileDownloadIcon fontSize="small" />
+            Export Data
+          </MenuItem>
+        </Box>
+
+        <Divider />
+        
         <MenuItem
           onClick={() => setOpenModal(true)}
-          sx={{ color: "error.main", gap: 1 }}
+          sx={{ color: "error.main", gap: 1, mt: 1 }}
         >
           <LogoutIcon fontSize="small" />
           Keluar dari akun

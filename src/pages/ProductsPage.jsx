@@ -102,7 +102,7 @@ export default function ProductsPage() {
                 Manajemen Produk
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Kelola data produk, stok, dan informasi barang yang kamu jual di
+                Kelola produk, stok, dan informasi barang yang kamu jual di
                 sini.
               </Typography>
             </Box>
@@ -128,11 +128,11 @@ export default function ProductsPage() {
             }}
           >
             <Typography variant="subtitle1" fontWeight={600} mb={1}>
-              Search & Filter Data
+              Search & Filter
             </Typography>
 
             <Typography variant="body2" color="text.secondary" mb={2}>
-              Gunakan filter di bawah untuk mempersempit data produk yang ingin
+              Gunakan filter di bawah untuk mempersempit produk yang ingin
               ditampilkan.
             </Typography>
 

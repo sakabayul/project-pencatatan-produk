@@ -1,0 +1,174 @@
+import {
+  Box,
+  Button,
+  Typography,
+  Paper,
+  ToggleButton,
+  ToggleButtonGroup,
+  TextField,
+  Stack,
+} from "@mui/material";
+import dayjs from "dayjs";
+import { useAuth } from "@/app/hooks";
+import { listenSales } from "@/services/salesService";
+import { useState, useEffect } from "react";
+import { generateSalesReport } from "@/services/reportService";
+import {
+  filterByDateRange,
+  filterByMonth,
+  buildProductSummary,
+  buildGlobalSummary,
+} from "@/utils/helper";
+
+import AnimatedLoading from "@/components/common/AnimatedLoading";
+
+export default function ExportPage() {
+  const { user } = useAuth();
+
+  const [sales, setSales] = useState([]);
+  const [salesLoaded, setSalesLoaded] = useState(false);
+
+  const [mode, setMode] = useState("monthly");
+  const [month, setMonth] = useState(dayjs().format("YYYY-MM"));
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const unsub = listenSales(user.workspaceId, (data) => {
+      setSales(data);
+      setSalesLoaded(true);
+    });
+
+    return () => unsub();
+  }, [user?.workspaceId]);
+
+  const validate = () => {
+    if (mode === "range") {
+      if (!startDate || !endDate) {
+        alert("Tanggal mulai dan akhir harus diisi");
+        return false;
+      }
+
+      if (new Date(endDate) < new Date(startDate)) {
+        alert("Tanggal akhir tidak boleh sebelum tanggal mulai");
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const handleExport = async () => {
+    try {
+      if (!validate()) return;
+
+      setLoading(true);
+
+      let filtered = [];
+
+      if (mode === "monthly") {
+        filtered = filterByMonth(sales, month);
+      } else {
+        filtered = filterByDateRange(sales, startDate, endDate);
+      }
+
+      if (filtered.length === 0) {
+        alert("Tidak ada data pada periode tersebut");
+        return;
+      }
+
+      const productSummary = buildProductSummary(filtered);
+      const globalSummary = buildGlobalSummary(filtered);
+
+      await generateSalesReport({
+        products: productSummary,
+        summary: globalSummary,
+        filter: {
+          type: mode,
+          month,
+          startDate,
+          endDate,
+        },
+      });
+    } catch (err) {
+      console.error("Export gagal", err);
+      alert("Terjadi kesalahan saat export");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!salesLoaded) {
+    return <AnimatedLoading text="Menyiapkan Data Penjualan..." />;
+  }
+
+  const isRangeInvalid = mode === "range" && (!startDate || !endDate);
+
+  return (
+    <Box p={3}>
+      <Typography variant="h5" fontWeight={600} mb={2}>
+        Export Data Penjualan
+      </Typography>
+
+      <Paper sx={{ p: 3 }}>
+        {/* MODE */}
+        <Typography mb={1}>Pilih Jenis Export</Typography>
+
+        <ToggleButtonGroup
+          value={mode}
+          exclusive
+          onChange={(e, val) => val && setMode(val)}
+          sx={{ mb: 2 }}
+        >
+          <ToggleButton value="monthly">Bulanan</ToggleButton>
+          <ToggleButton value="range">Tanggal</ToggleButton>
+        </ToggleButtonGroup>
+
+        {/* BULAN */}
+        {mode === "monthly" && (
+          <TextField
+            label="Pilih Bulan"
+            type="month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            fullWidth
+          />
+        )}
+
+        {/* RANGE */}
+        {mode === "range" && (
+          <Stack direction="row" gap={2}>
+            <TextField
+              label="Tanggal Mulai"
+              type="date"
+              InputLabelProps={{ shrink: true }}
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              fullWidth
+            />
+            <TextField
+              label="Tanggal Akhir"
+              type="date"
+              InputLabelProps={{ shrink: true }}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              fullWidth
+            />
+          </Stack>
+        )}
+
+        <Button
+          variant="contained"
+          sx={{ mt: 3 }}
+          onClick={handleExport}
+          disabled={loading || isRangeInvalid}
+        >
+          {loading ? "Memproses..." : "Export PDF"}
+        </Button>
+      </Paper>
+    </Box>
+  );
+}

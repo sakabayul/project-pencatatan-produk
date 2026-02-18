@@ -109,13 +109,13 @@ const ProductsAnalisisPage = () => {
 
   // ================= LOADING =================
   if (!(salesLoaded && productsLoaded)) {
-    return <AnimatedLoading text="Menyiapkan data analisis penjualan..." />;
+    return <AnimatedLoading text="Menyiapkan analisis penjualan..." />;
   }
 
   if (sales.length === 0) {
     return (
       <EmptyState
-        title="Belum Ada Data Penjualan"
+        title="Belum Ada Penjualan"
         description="Mulai lakukan transaksi agar laporan penjualan muncul di halaman ini."
       />
     );
@@ -284,7 +284,7 @@ const ProductsAnalisisPage = () => {
             <Typography fontWeight={600} mb={1}>
               Produk Paling Laris
             </Typography>
-            <BestSellerTable data={bestSeller} />
+            <BestSellerTable data={bestSeller} products={products} />
           </Paper>
         </Box>
 

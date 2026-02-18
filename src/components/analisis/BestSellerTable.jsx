@@ -7,8 +7,9 @@ import {
   TableRow,
   Paper,
 } from '@mui/material'
+import { findNameData } from "@/utils/helper";
 
-const BestSellerTable = ({ data }) => {
+const BestSellerTable = ({ data, products }) => {
   return (
     <TableContainer component={Paper}>
       <Table size="small">
@@ -23,7 +24,7 @@ const BestSellerTable = ({ data }) => {
         <TableBody>
           {data.map((row, index) => (
             <TableRow key={index}>
-              <TableCell>{row.name}</TableCell>
+              <TableCell>{findNameData(products, row.productId, "name") || row.name}</TableCell>
               <TableCell align="right">{row.totalQty}</TableCell>
               <TableCell align="right">{row.stock}</TableCell>
             </TableRow>

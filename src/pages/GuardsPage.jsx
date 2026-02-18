@@ -79,7 +79,7 @@ export default function GuardsPage() {
   // ======================
   if (loading) {
     return (
-      <AnimatedLoading text="Menyiapkan Data Penjaga..." />
+      <AnimatedLoading text="Menyiapkan Penjaga..." />
     );
   }
 
@@ -99,10 +99,10 @@ export default function GuardsPage() {
           >
             <Box>
               <Typography variant="h5" fontWeight={600}>
-                Data Penjaga
+                Penjaga
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Kelola data penjaga yang bertugas. Data ini akan digunakan pada
+                Kelola penjaga yang bertugas, ini akan digunakan pada
                 saat pencatatan penjualan.
               </Typography>
             </Box>
@@ -128,11 +128,11 @@ export default function GuardsPage() {
             }}
           >
             <Typography variant="subtitle1" fontWeight={600} mb={1}>
-              Search Data
+              Search Penjaga
             </Typography>
 
             <Typography variant="body2" color="text.secondary" mb={2}>
-              Gunakan filter di bawah untuk mempersempit data penjaga yang ingin
+              Gunakan filter di bawah untuk mempersempit penjaga yang ingin
               ditampilkan.
             </Typography>
 
@@ -182,8 +182,8 @@ export default function GuardsPage() {
         </Box>
       ) : (
         <EmptyState
-          title="Tidak ada data penjaga"
-          description="Silakan tambahkan data penjaga baru untuk memulai."
+          title="Tidak ada penjaga"
+          description="Silakan tambahkan penjaga baru untuk memulai."
           handleAdd={handleAdd}
         />
       )}

@@ -13,8 +13,9 @@ import { useState, useEffect } from "react";
 import SalesDetailModal from "./SalesDetailModal";
 import { parseDate, parseHour, calculateSaleSummary } from "@/utils/helper";
 import FeedbackModal from "@/components/common/FeedbackModal";
+import { findNameData } from "@/utils/helper";
 
-export default function SalesTable({ sales }) {
+export default function SalesTable({ sales, guards, products }) {
   const [detail, setDetail] = useState(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -118,7 +119,7 @@ export default function SalesTable({ sales }) {
                   <TableCell>{sale.paymentMethod}</TableCell>
 
                   {/* KASIR */}
-                  <TableCell>{sale.namePenjaga || "-"}</TableCell>
+                  <TableCell>{findNameData(guards, sale.cashierId, "name") || sale.namePenjaga}</TableCell>
                 </TableRow>
               );
             })}
@@ -141,6 +142,8 @@ export default function SalesTable({ sales }) {
       <SalesDetailModal
         open={!!detail}
         data={detail}
+        products={products}
+        guards={guards}
         onClose={() => setDetail(null)}
         setFeedback={setFeedback}
       />
