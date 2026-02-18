@@ -5,17 +5,24 @@ import {
   Paper,
   Divider,
 } from "@mui/material"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { signInWithPopup } from "firebase/auth"
 import { useAuth } from "@/app/hooks"
 import { auth, googleProvider } from "@/lib/firebase"
 import GoogleIcon from "@mui/icons-material/Google"
 import { handleUserLogin } from "@/services/authService"
+import FeedbackModal from "@/components/common/FeedbackModal";
 
 export default function LoginPage() {
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
+
+  const [feedback, setFeedback] = useState({
+    open: false,
+    status: "success",
+    message: "",
+  });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -29,7 +36,12 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, googleProvider);
       await handleUserLogin(result.user);
     } catch (error) {
-      console.error("Error Sebelum Login:", error)
+      setFeedback({
+        open: true,
+        status: "error",
+        message: `Gagal login!`,
+      });
+      console.error(error)
     }
   }
 
@@ -92,6 +104,13 @@ export default function LoginPage() {
           Dengan login, kamu menyetujui Syarat & Kebijakan Privasi
         </Typography>
       </Paper>
+
+      <FeedbackModal
+        open={feedback.open}
+        status={feedback.status}
+        message={feedback.message}
+        onClose={() => setFeedback({ ...feedback, open: false })}
+      />
     </Box>
   )
 }

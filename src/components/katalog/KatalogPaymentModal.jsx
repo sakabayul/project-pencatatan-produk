@@ -93,7 +93,7 @@ export default function KatalogPaymentModal({
         status: "error",
         message: `Gagal memproses pembayaran!`,
       });
-      console.error("Gagal memproses pembayaran:", err);
+      console.error(err);
     } finally {
       setLoading(false);
     }

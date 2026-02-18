@@ -23,6 +23,7 @@ import {
 } from "@/utils/helper";
 
 import AnimatedLoading from "@/components/common/AnimatedLoading";
+import FeedbackModal from "@/components/common/FeedbackModal";
 
 export default function ExportPage() {
   const { user } = useAuth();
@@ -37,6 +38,12 @@ export default function ExportPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [feedback, setFeedback] = useState({
+    open: false,
+    status: "success",
+    message: "",
+  });
 
   useEffect(() => {
     if (!user?.workspaceId) return;
@@ -95,7 +102,11 @@ export default function ExportPage() {
       }
 
       if (filtered.length === 0) {
-        alert("Tidak ada data pada periode tersebut");
+        setFeedback({
+          open: true,
+          status: "error",
+          message: `Tidak ada data pada periode tersebut!`,
+        });
         return;
       }
 
@@ -113,8 +124,12 @@ export default function ExportPage() {
         },
       });
     } catch (err) {
-      console.error("Export gagal", err);
-      alert("Terjadi kesalahan saat export");
+      console.error(err);
+      setFeedback({
+        open: true,
+        status: "error",
+        message: `Terjadi kesalahan saat export!`,
+      });
     } finally {
       setLoading(false);
     }
@@ -189,6 +204,13 @@ export default function ExportPage() {
           {loading ? "Memproses..." : "Export PDF"}
         </Button>
       </Paper>
+
+      <FeedbackModal
+        open={feedback.open}
+        status={feedback.status}
+        message={feedback.message}
+        onClose={() => setFeedback({ ...feedback, open: false })}
+      />
     </Box>
   );
 }

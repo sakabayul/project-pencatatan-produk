@@ -71,7 +71,7 @@ export default function SalesDetailModal({
         status: "error",
         message: `Gagal menghapus data!`,
       });
-      console.error("Gagal hapus penjualan:", err);
+      console.error(err);
     }
   };
 
