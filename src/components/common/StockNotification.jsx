@@ -64,7 +64,7 @@ export default function StockNotification() {
   // 🔁 LOGIC SAMA PERSIS SEPERTI SEBELUMNYA
   const notifications = useMemo(() => {
     return products
-      .filter((p) => p.stock < 5)
+      .filter((p) => p.stock < 5 && p.notifStok === true)
       .sort((a, b) => a.stock - b.stock);
   }, [products]);
 

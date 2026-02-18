@@ -124,11 +124,7 @@ export const calculateTransactionsPerHour = (sales) => {
   return result
 }
 
-export const calculateBestSellerProducts = (
-  sales,
-  products,
-  limit = 5
-) => {
+export const calculateBestSellerProducts = (sales, products, limit = 5) => {
   const productMap = {};
 
   sales.forEach((sale) => {
@@ -155,18 +151,21 @@ export const calculateBestSellerProducts = (
         (p) => p.id === soldProduct.productId
       );
 
+      // ❗ jika product tidak ditemukan → return null
+      if (!product) return null;
+
       return {
         productId: soldProduct.productId,
-        name: soldProduct.name,
+        name: product.name, // pakai nama dari master product
         totalQty: soldProduct.totalQty,
-        stock: product?.stock ?? 0,
-        priceSell: product?.priceSell ?? 0,
+        stock: product.stock,
+        priceSell: product.priceSell,
       };
     })
+    .filter(Boolean) // ❗ buang yang null
     .sort((a, b) => b.totalQty - a.totalQty)
     .slice(0, limit);
 };
-
 
 export const getLatestProducts = (products, limit = 5) => {
   return [...products]

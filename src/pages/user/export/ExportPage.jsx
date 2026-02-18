@@ -11,13 +11,15 @@ import {
 import dayjs from "dayjs";
 import { useAuth } from "@/app/hooks";
 import { listenSales } from "@/services/salesService";
-import { useState, useEffect } from "react";
+import { listenProducts } from "@/services/productService";
+import { useState, useEffect, useMemo } from "react";
 import { generateSalesReport } from "@/services/reportService";
 import {
   filterByDateRange,
   filterByMonth,
   buildProductSummary,
   buildGlobalSummary,
+  mergeSalesWithProductName,
 } from "@/utils/helper";
 
 import AnimatedLoading from "@/components/common/AnimatedLoading";
@@ -26,7 +28,9 @@ export default function ExportPage() {
   const { user } = useAuth();
 
   const [sales, setSales] = useState([]);
+  const [products, setProducts] = useState([]);
   const [salesLoaded, setSalesLoaded] = useState(false);
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
   const [mode, setMode] = useState("monthly");
   const [month, setMonth] = useState(dayjs().format("YYYY-MM"));
@@ -40,6 +44,17 @@ export default function ExportPage() {
     const unsub = listenSales(user.workspaceId, (data) => {
       setSales(data);
       setSalesLoaded(true);
+    });
+
+    return () => unsub();
+  }, [user?.workspaceId]);
+
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const unsub = listenProducts(user.workspaceId, (data) => {
+      setProducts(data);
+      setProductsLoaded(true);
     });
 
     return () => unsub();
@@ -61,6 +76,10 @@ export default function ExportPage() {
     return true;
   };
 
+  const salesWithProductName = useMemo(() => {
+    return mergeSalesWithProductName(sales, products);
+  }, [sales, products]);
+
   const handleExport = async () => {
     try {
       if (!validate()) return;
@@ -70,9 +89,9 @@ export default function ExportPage() {
       let filtered = [];
 
       if (mode === "monthly") {
-        filtered = filterByMonth(sales, month);
+        filtered = filterByMonth(salesWithProductName, month);
       } else {
-        filtered = filterByDateRange(sales, startDate, endDate);
+        filtered = filterByDateRange(salesWithProductName, startDate, endDate);
       }
 
       if (filtered.length === 0) {
@@ -101,7 +120,8 @@ export default function ExportPage() {
     }
   };
 
-  if (!salesLoaded) {
+  const loading2 = productsLoaded && salesLoaded;
+  if (!loading2) {
     return <AnimatedLoading text="Menyiapkan Data Penjualan..." />;
   }
 

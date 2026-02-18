@@ -63,7 +63,7 @@ export const buildProductSummary = (sales) => {
     sale.items.forEach(item => {
       if (!map[item.productId]) {
         map[item.productId] = {
-          name: item.name,
+          name: item.productName || item.name,
           qty: 0,
           totalModal: 0,
           totalJual: 0,
@@ -116,3 +116,19 @@ export const buildGlobalSummary = (sales) => {
 export const findNameData = (mainData, secondData, nameData) => {
   return mainData.find((g) => g.id === secondData)?.[nameData] || "";
 };
+
+export const mergeSalesWithProductName = (sales, products) => {
+  const productMap = {};
+  products.forEach((p) => {
+    productMap[p.id] = p.name;
+  });
+
+  return sales.map((sale) => ({
+    ...sale,
+    items: sale.items.map((item) => ({
+      ...item,
+      productName: productMap[item.productId]
+    }))
+  }));
+};
+

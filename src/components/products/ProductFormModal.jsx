@@ -8,16 +8,22 @@ import {
   Typography,
   Box,
   Autocomplete,
+  FormControlLabel,
+  Switch,
+  IconButton,
+  Popover,
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/app/hooks";
 import { createProduct, updateProductById } from "@/services/productService";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
 const EMPTY_FORM = {
   name: "",
   priceBuy: "",
   priceSell: "",
   stock: "",
+  notifStok: true,
 };
 
 export default function ProductFormModal({
@@ -31,6 +37,7 @@ export default function ProductFormModal({
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [originalData, setOriginalData] = useState({});
+  const [anchorEl, setAnchorEl] = useState(null);
 
   useEffect(() => {
     if (!open) return;
@@ -41,6 +48,7 @@ export default function ProductFormModal({
         priceBuy: Number(data.priceBuy ?? 0),
         priceSell: Number(data.priceSell ?? 0),
         stock: Number(data.stock ?? 0),
+        notifStok: data.notifStok ?? true,
       });
 
       setForm({
@@ -48,6 +56,7 @@ export default function ProductFormModal({
         priceBuy: Number(data.priceBuy ?? 0),
         priceSell: Number(data.priceSell ?? 0),
         stock: Number(data.stock ?? 0),
+        notifStok: data.notifStok ?? true,
       });
     } else {
       setForm(EMPTY_FORM);
@@ -68,6 +77,7 @@ export default function ProductFormModal({
       priceBuy: Number(form.priceBuy),
       priceSell: Number(form.priceSell),
       stock: Number(form.stock),
+      notifStok: form.notifStok,
     };
 
     try {
@@ -104,6 +114,15 @@ export default function ProductFormModal({
       setLoading(false);
     }
   };
+  const handleOpenInfo = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleCloseInfo = () => {
+    setAnchorEl(null);
+  };
+
+  const openPopover = Boolean(anchorEl);
   const isDuplicate = products.some(
     p => p.name.toLowerCase() === form.name.toLowerCase()
   )
@@ -244,35 +263,88 @@ export default function ProductFormModal({
         {/* ======================
           📦 STOK
          ====================== */}
-        <Typography fontWeight={600} mt={3} mb={1}>
-          Stok Awal
-        </Typography>
+        <Box>
+          <Typography fontWeight={600} mt={3} mb={1}>
+            Stok Awal
+          </Typography>
 
-        <TextField
-          label="Jumlah Stok"
-          type="text"
-          fullWidth
-          margin="dense"
-          value={form.stock}
-          inputProps={{
-            inputMode: "numeric",
-            pattern: "[0-9]*",
-          }}
-          onChange={(e) => {
-            let value = e.target.value;
+          <Box display="flex" alignItems="center" gap={2}>
+            <TextField
+              label="Jumlah Stok"
+              type="text"
+              fullWidth
+              margin="dense"
+              value={form.stock}
+              inputProps={{
+                inputMode: "numeric",
+                pattern: "[0-9]*",
+              }}
+              onChange={(e) => {
+                let value = e.target.value;
 
-            // Hanya angka
-            value = value.replace(/\D/g, "");
+                // Hanya angka
+                value = value.replace(/\D/g, "");
 
-            // Hapus leading zero (kecuali kalau memang 0)
-            value = value.replace(/^0+(?!$)/, "");
+                // Hapus leading zero (kecuali kalau memang 0)
+                value = value.replace(/^0+(?!$)/, "");
 
-            const numericValue = Math.max(0, Number(value));
+                const numericValue = Math.max(0, Number(value));
 
-            setForm({ ...form, stock: numericValue });
-          }}
-          helperText="Jumlah barang yang tersedia saat ini"
-        />
+                setForm({ ...form, stock: numericValue });
+              }}
+            />
+
+            <Box mt={1}>
+              <Box display="flex" alignItems="center" gap={1}>
+                <Typography fontWeight={500}>
+                  Notifikasi
+                </Typography>
+
+                <IconButton
+                  size="small"
+                  onClick={handleOpenInfo}
+                  sx={{ color: "text.secondary" }}
+                >
+                  <InfoOutlinedIcon fontSize="inherit" />
+                </IconButton>
+
+                <Popover
+                  open={openPopover}
+                  anchorEl={anchorEl}
+                  onClose={handleCloseInfo}
+                  anchorOrigin={{
+                    vertical: "bottom",
+                    horizontal: "left",
+                  }}
+                  transformOrigin={{
+                    vertical: "top",
+                    horizontal: "left",
+                  }}
+                >
+                  <Box p={2} maxWidth={250}>
+                    <Typography variant="body2">
+                      Sistem akan memberi peringatan saat stok berada di bawah batas minimum 5.
+                    </Typography>
+                  </Box>
+                </Popover>
+              </Box>
+
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={form.notifStok}
+                    onChange={(e) =>
+                      setForm({ ...form, notifStok: e.target.checked })
+                    }
+                  />
+                }
+              />
+            </Box>
+          </Box>
+          <Typography variant="caption" color="text.secondary">
+            Jumlah barang yang tersedia saat ini
+          </Typography>
+        </Box>
       </DialogContent>
 
       {/* ======================
@@ -312,7 +384,7 @@ export default function ProductFormModal({
             }
           >
             {loading
-              ? "Menyimpan Produk..."
+              ? "Menyimpan..."
               : data
                 ? "Simpan"
                 : "Tambah Produk"}
