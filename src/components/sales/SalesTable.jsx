@@ -83,7 +83,7 @@ export default function SalesTable({ sales, guards, products }) {
                       </Typography>
                     </TableCell>
   
-                    {/* ITEM */}
+                    {/* JENIS */}
                     <TableCell align="center">
                       <Typography fontWeight={600}>
                         {summary.totalProduk}
@@ -109,10 +109,10 @@ export default function SalesTable({ sales, guards, products }) {
                         fontWeight={600}
                         color={isProfit ? "success.main" : "error.main"}
                       >
-                        Rp {summary.laba.toLocaleString("id-ID")}
+                        Rp {(summary.laba - sale.discountValue).toLocaleString("id-ID")}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {isProfit ? "Untung" : "Rugi"}
+                      <Typography variant="caption" color="error.main">
+                        Diskon: -Rp {sale.discountValue?.toLocaleString("id-ID")}
                       </Typography>
                     </TableCell>
   

@@ -38,6 +38,8 @@ export async function createSale(workspaceId, data) {
     workspaceId,
     items: data.items,
     total: data.total,
+    discountValue: data.discountValue,
+    finalTotal: data.finalTotal,
     paymentMethod: data.paymentMethod,
     cashierId: data.cashierId,
     namePenjaga: data.namePenjaga,

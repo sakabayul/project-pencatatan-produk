@@ -15,6 +15,8 @@ import {
   Alert,
   Box,
   TableContainer,
+  useTheme,
+  useMediaQuery
 } from "@mui/material";
 import { useState, useMemo } from "react";
 
@@ -34,11 +36,17 @@ export default function KatalogPaymentModal({
 }) {
   const { user } = useAuth();
 
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
   const items = Object.values(cart);
 
   const [cashierId, setCashierId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("Tunai");
   const [loading, setLoading] = useState(false);
+  const [discountType, setDiscountType] = useState("nominal"); // percent | nominal
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountNominal, setDiscountNominal] = useState(0);
 
   // ======================
   // 🚨 CEK STOK
@@ -48,7 +56,7 @@ export default function KatalogPaymentModal({
   }, [items]);
 
   // ======================
-  // 💳 HANDLE PAY
+  // 💳 HANDLE
   // ======================
   const handlePay = async () => {
     if (!user?.workspaceId) return;
@@ -68,6 +76,8 @@ export default function KatalogPaymentModal({
           subtotal: item.qty * item.priceSell,
         })),
         total,
+        discountValue,
+        finalTotal,
         paymentMethod,
         cashierId,
         namePenjaga: guards.find((g) => g.id === cashierId)?.name || "",
@@ -98,9 +108,27 @@ export default function KatalogPaymentModal({
       setLoading(false);
     }
   };
+  const handleChangeDiscountType = (type) => {
+    setDiscountType(type);
+
+    // reset nilai sebelumnya
+    setDiscountPercent(0);
+    setDiscountNominal(0);
+  };
+
+  const discountValue = useMemo(() => {
+    if (discountType === "percent") {
+      return Math.min((discountPercent / 100) * total, total);
+    }
+    return Math.min(discountNominal, total);
+  }, [discountType, discountPercent, discountNominal, total]);
+
+  const finalTotal = useMemo(() => {
+    return Math.max(total - discountValue, 0);
+  }, [total, discountValue]);
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md"  fullScreen={isMobile}>
       {/* ======================
         🧾 HEADER
        ====================== */}
@@ -138,37 +166,13 @@ export default function KatalogPaymentModal({
         )}
 
         {/* ======================
-          🧾 RINGKASAN TOTAL
-         ====================== */}
-        <Box
-          sx={{
-            p: 2,
-            mb: 3,
-            borderRadius: 2,
-            bgcolor: "grey.100",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <Box>
-            <Typography variant="body2" color="text.secondary">
-              Total yang harus dibayar
-            </Typography>
-            <Typography variant="h5" fontWeight={700}>
-              Rp {total.toLocaleString()}
-            </Typography>
-          </Box>
-        </Box>
-
-        {/* ======================
           📦 DETAIL PRODUK
          ====================== */}
         <Typography fontWeight={600} mb={1}>
           Detail Produk
         </Typography>
         <TableContainer>
-          <Table size="small" sx={{ minWidth: 400 }}>
+          <Table size="small" sx={{ minWidth: 440 }}>
             <TableHead>
               <TableRow>
                 <TableCell>Produk</TableCell>
@@ -181,7 +185,16 @@ export default function KatalogPaymentModal({
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.product_id}>
-                  <TableCell>{item.name}</TableCell>
+                  <TableCell>
+                    <Typography color={item.stock > 0? "" : "error.main"}>
+                      {item.name}
+                    </Typography>
+                    {!item.stock > 0 && (
+                      <Typography variant="caption" color="warning.main">
+                          ⚠ Stok tinggal {item.stock}.
+                      </Typography>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Box display={"flex"} flexDirection={"column"}>
                       <TextField
@@ -226,21 +239,26 @@ export default function KatalogPaymentModal({
                   </TableCell>
                   <TableCell align="center">{item.qty}</TableCell>
                   <TableCell align="right">
-                    <Box display="flex" flexDirection="column" alignItems="flex-end">
+                    <Box
+                      display="flex"
+                      flexDirection="column"
+                      alignItems="flex-end"
+                    >
                       {(() => {
-                        const totalJual = item.qty * item.priceSell
-                        const totalModal = item.qty * item.priceBuy
-                        const untung = totalJual - totalModal
+                        const totalJual = item.qty * item.priceSell;
+                        const totalModal = item.qty * item.priceBuy;
+                        const untung = totalJual - totalModal;
 
                         return (
                           <>
-                            <Typography
-                              fontWeight={600}
-                            >
+                            <Typography fontWeight={600}>
                               Rp {totalJual.toLocaleString("id-ID")}
                             </Typography>
 
-                            <Typography variant="caption" color="text.secondary">
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
                               Modal: Rp {totalModal.toLocaleString("id-ID")}
                             </Typography>
 
@@ -249,10 +267,11 @@ export default function KatalogPaymentModal({
                               color={untung > 0 ? "success.main" : "error.main"}
                               fontWeight={500}
                             >
-                              {untung > 0 ? "Untung" : "Rugi"}: Rp {untung.toLocaleString("id-ID")}
+                              {untung > 0 ? "Untung" : "Rugi"}: Rp{" "}
+                              {untung.toLocaleString("id-ID")}
                             </Typography>
                           </>
-                        )
+                        );
                       })()}
                     </Box>
                   </TableCell>
@@ -261,6 +280,131 @@ export default function KatalogPaymentModal({
             </TableBody>
           </Table>
         </TableContainer>
+        
+        {/* ======================
+          🧾 DISKON
+         ====================== */}
+        <Box
+          sx={{
+            p: 2,
+            my: 2,
+            borderRadius: 2,
+            border: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <Typography fontWeight={600} mb={1}>
+            Diskon
+          </Typography>
+
+          {/* Pilihan tipe diskon */}
+          <Box display="flex" gap={2} mb={2}>
+            <Button
+              variant={discountType === "nominal" ? "contained" : "outlined"}
+              size="small"
+              onClick={() => handleChangeDiscountType("nominal")}
+            >
+              Nominal (Rp)
+            </Button>
+
+            <Button
+              variant={discountType === "percent" ? "contained" : "outlined"}
+              size="small"
+              onClick={() => handleChangeDiscountType("percent")}
+            >
+              Percent (%)
+            </Button>
+          </Box>
+
+          {/* Input Diskon */}
+          {discountType === "percent" ? (
+            <TextField
+              label="Diskon (%)"
+              type="text"
+              fullWidth
+              value={discountPercent}
+              onChange={(e) => {
+                let val = e.target.value.replace(/\D/g, "");
+                if (val > 100) val = 100;
+                if (val < 0) val = 0;
+                setDiscountPercent(Number(val));
+              }}
+              inputProps={{ min: 0, max: 100 }}
+            />
+          ) : (
+            <TextField
+              label="Diskon (Rp)"
+              type="text"
+              fullWidth
+              value={discountNominal}
+              onChange={(e) => {
+                let value = e.target.value.replace(/\D/g, "");
+                setDiscountNominal(Number(value));
+              }}
+            />
+          )}
+
+          {/* Preview hasil diskon */}
+          <Box mt={2}>
+            <Typography variant="body2" color="text.secondary">
+              Potongan
+            </Typography>
+            <Typography fontWeight={600} color="error.main">
+              - Rp {discountValue.toLocaleString("id-ID")}
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* ======================
+          🧾 RINGKASAN TOTAL
+         ====================== */}
+        <Box
+          sx={{
+            p: 2,
+            mb: 3,
+            borderRadius: 2,
+            bgcolor: "grey.100",
+          }}
+        >
+          {/* TOTAL BELANJA */}
+          <Box display="flex" justifyContent="space-between" mb={0.5}>
+            <Typography variant="body2" color="text.secondary">
+              Total Belanja
+            </Typography>
+            <Typography variant="body2" fontWeight={500}>
+              Rp {total.toLocaleString("id-ID")}
+            </Typography>
+          </Box>
+
+          {/* DISKON */}
+          <Box display="flex" justifyContent="space-between" mb={0.5}>
+            <Typography variant="body2" color="text.secondary">
+              Diskon
+            </Typography>
+            <Typography variant="body2" color="error.main" fontWeight={500}>
+              - Rp {discountValue.toLocaleString("id-ID")}
+            </Typography>
+          </Box>
+
+          {/* GARIS PEMISAH */}
+          <Box
+            sx={{
+              borderTop: "1px dashed",
+              borderColor: "divider",
+              my: 1,
+            }}
+          />
+
+          {/* TOTAL BAYAR */}
+          <Box display="flex" justifyContent="space-between">
+            <Typography variant="body2" fontWeight={600}>
+              Total Bayar
+            </Typography>
+            <Typography variant="body1" fontWeight={700}>
+              Rp {finalTotal.toLocaleString("id-ID")}
+            </Typography>
+          </Box>
+        </Box>
 
         {/* ======================
           👮 PENJAGA & 💳 METODE
