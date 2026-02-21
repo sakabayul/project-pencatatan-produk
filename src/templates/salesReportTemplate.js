@@ -1,5 +1,6 @@
 export function salesTemplate({ products, summary, filter }) {
   const grandTotalUntung = products.reduce((sum, p) => sum + p.totalUntung, 0);
+  const productsSort = products.sort((a, b) => b.qty - a.qty);
 
   return `
   <html>
@@ -196,7 +197,7 @@ export function salesTemplate({ products, summary, filter }) {
       </thead>
 
       <tbody>
-        ${products.map((p, i) => `
+        ${productsSort.map((p, i) => `
           <tr>
             <td style="text-align: center">${i + 1}</td>
             <td>${p.name}</td>

@@ -52,7 +52,7 @@ export default function SalesTable({ sales, guards, products }) {
                 <TableCell>Tanggal</TableCell>
                 <TableCell align="center">Jenis</TableCell>
                 <TableCell>Total Harga</TableCell>
-                <TableCell>Keuntungan</TableCell>
+                <TableCell>Total Bayar Stlh D</TableCell>
                 <TableCell>Metode Bayar</TableCell>
                 <TableCell>Kasir</TableCell>
               </TableRow>
@@ -61,7 +61,6 @@ export default function SalesTable({ sales, guards, products }) {
             <TableBody>
               {paged.map((sale) => {
                 const summary = calculateSaleSummary(sale);
-                const isProfit = summary.laba >= 0;
   
                 return (
                   <TableRow
@@ -104,11 +103,8 @@ export default function SalesTable({ sales, guards, products }) {
   
                     {/* KEUNTUNGAN */}
                     <TableCell>
-                      <Typography
-                        fontWeight={600}
-                        color={isProfit ? "success.main" : "error.main"}
-                      >
-                        Rp {(summary.laba - sale.discountValue).toLocaleString("id-ID")}
+                      <Typography fontWeight={600}>
+                        Rp {(sale.finalTotal).toLocaleString("id-ID")}
                       </Typography>
                       <Typography variant="caption" color="error.main">
                         Diskon: -Rp {sale.discountValue?.toLocaleString("id-ID")}

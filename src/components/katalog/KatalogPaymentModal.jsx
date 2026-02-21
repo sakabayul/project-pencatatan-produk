@@ -22,6 +22,7 @@ import { useState, useMemo } from "react";
 
 import { useAuth } from "@/app/hooks";
 import { createSale } from "@/services/salesService";
+import { formatRupiah } from "@/utils/helper";
 import { updateProductStock } from "@/services/productService";
 
 export default function KatalogPaymentModal({
@@ -195,12 +196,13 @@ export default function KatalogPaymentModal({
                       </Typography>
                     )}
                   </TableCell>
+
                   <TableCell>
                     <Box display={"flex"} flexDirection={"column"}>
                       <TextField
                         type="text"
                         size="small"
-                        value={item.priceSell}
+                        value={formatRupiah(item.priceSell)}
                         inputProps={{
                           inputMode: "numeric",
                           pattern: "[0-9]*",
@@ -237,7 +239,9 @@ export default function KatalogPaymentModal({
                       </Typography>
                     </Box>
                   </TableCell>
+
                   <TableCell align="center">{item.qty}</TableCell>
+
                   <TableCell align="right">
                     <Box
                       display="flex"
@@ -336,7 +340,7 @@ export default function KatalogPaymentModal({
               label="Diskon (Rp)"
               type="text"
               fullWidth
-              value={discountNominal}
+              value={formatRupiah(discountNominal)}
               onChange={(e) => {
                 let value = e.target.value.replace(/\D/g, "");
                 setDiscountNominal(Number(value));

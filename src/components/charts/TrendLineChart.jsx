@@ -17,21 +17,14 @@ const TrendLineChart = ({ title, data }) => {
           const index = this.pos;
           const total = categories.length;
 
-          // selalu tampilkan label pertama & terakhir
-          if (index === 0 || index === total - 1) {
+          const firstIndex = 0;
+          const lastIndex = total - 1;
+          const middleIndex = Math.floor(total / 2);
+
+          if (index === firstIndex || index === middleIndex || index === lastIndex) {
             return categories[index];
           }
 
-          // hitung interval supaya total label max 5
-          const maxLabels = 4;
-          const step = Math.ceil(total / maxLabels);
-
-          // tampilkan label sesuai interval
-          if (index % step === 0) {
-            return categories[index];
-          }
-
-          // selain itu kosongkan
           return "";
         },
       },

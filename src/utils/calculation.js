@@ -53,7 +53,7 @@ export const calculateDailyRevenue = (sales) => {
     .map(([date, salesInDay]) => ({
       date,
       value: salesInDay.reduce(
-        (sum, sale) => sum + (sale.total || 0),
+        (sum, sale) => sum + (sale.finalTotal || 0),
         0
       ),
     }));

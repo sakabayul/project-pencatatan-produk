@@ -18,10 +18,9 @@ import {
   useMediaQuery
 } from "@mui/material";
 import { useState } from "react";
-import { parseDateHour } from "@/utils/helper";
+import { parseDateHour, findNameData } from "@/utils/helper";
 import { deleteSaleById } from "@/services/salesService";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
-import { findNameData } from "@/utils/helper";
 
 export default function SalesDetailModal({
   open,
@@ -108,22 +107,26 @@ export default function SalesDetailModal({
             mb={3}
           >
             <SummaryBox2
-              label="Total Harga"
+              label1="Total Harga"
+              label2="Modal"
               value1={totals.totalJual}
+              value2={totals.totalModal}
+            />
+            <SummaryBox2
+              label1="Total Sebelum Diskon"
+              label2="Diskon"
+              value1={(totals.totalJual - totals.totalModal)}
               value2={data.discountValue}
-            />
-            <SummaryBox
-              label="Total Tagihan"
-              value={data.finalTotal}
-            />
-            <SummaryBox
-              label="Total Modal"
-              value={totals.totalModal}
+              color={isProfit ? "success.main" : "error.main"}
             />
             <SummaryBox
               label="Total Laba"
               value={(totals.totalLaba - data.discountValue) || 0}
               color={isProfit ? "success.main" : "error.main"}
+            />
+            <SummaryBox
+              label="Total Bayar Stlh D"
+              value={data.finalTotal}
             />
           </Box>
 
@@ -138,13 +141,11 @@ export default function SalesDetailModal({
                   <TableCell>Harga</TableCell>
                   <TableCell align="center">Qty</TableCell>
                   <TableCell align="right">Subtotal</TableCell>
-                  {/* <TableCell align="right">Laba</TableCell> */}
                 </TableRow>
               </TableHead>
 
               <TableBody>
                 {data.items.map((item, index) => {
-                  // const laba = (item.priceSell - item.priceBuy) * item.qty;
 
                   return (
                     <TableRow key={index}>
@@ -166,17 +167,6 @@ export default function SalesDetailModal({
                           Modal: Rp {(item.priceBuy * item.qty).toLocaleString("id-ID")}
                         </Typography>
                       </TableCell>
-                      {/* <TableCell
-                        align="right"
-                        sx={{
-                          color: laba >= 0 ? "success.main" : "error.main",
-                          fontWeight: 600,
-                        }}
-                      >
-                        <Typography fontWeight={600}>
-                          Rp {laba.toLocaleString()}
-                        </Typography>
-                      </TableCell> */}
                     </TableRow>
                   );
                 })}
@@ -232,18 +222,18 @@ function SummaryBox({ label, value, color = "text.primary" }) {
     </Box>
   );
 }
-function SummaryBox2({ label, value1, value2, color = "text.primary" }) {
+function SummaryBox2({ label1, label2, value1, value2, color = "text.primary" }) {
   return (
     <Box p={2} borderRadius={2} bgcolor="grey.100">
       <Typography variant="body2" color="text.secondary">
-        {label}
+        {label1}
       </Typography>
       <Typography variant="h7" fontWeight={600} sx={{ color }} component="div">
         Rp {(value1).toLocaleString() || 0}
       </Typography>
 
       <Typography variant="caption" color="error.main">
-        {label==="Total Harga"? "Diskon" : "Modal"}: -Rp {(value2)?.toLocaleString() || 0}
+        {label2}: -Rp {(value2)?.toLocaleString() || 0}
       </Typography>
     </Box>
   );

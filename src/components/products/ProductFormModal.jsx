@@ -15,6 +15,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/app/hooks";
+import { formatRupiah } from "@/utils/helper";
 import { createProduct, updateProductById } from "@/services/productService";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
@@ -188,25 +189,25 @@ export default function ProductFormModal({
           type="text"
           fullWidth
           margin="dense"
-          value={form.priceBuy}
-          onChange={(e) =>{
+          value={formatRupiah(form.priceBuy)}
+          onChange={(e) => {
             let value = e.target.value;
 
-            // Hanya angka
+            // ambil angka saja
             value = value.replace(/\D/g, "");
 
-            // Hapus leading zero (kecuali kalau memang 0)
+            // hapus leading zero
             value = value.replace(/^0+(?!$)/, "");
 
             const numericValue = Number(value);
 
-            setForm({ ...form, priceBuy: numericValue })
+            setForm({ ...form, priceBuy: numericValue });
           }}
           helperText="Harga saat Anda membeli produk dari supplier"
           InputProps={{
             inputMode: "numeric",
             pattern: "[0-9]*",
-            startAdornment: <Typography sx={{ mr: 1 }}>Rp.</Typography>,
+            startAdornment: <Typography sx={{ mr: 1 }}>Rp</Typography>,
           }}
         />
 
@@ -215,7 +216,7 @@ export default function ProductFormModal({
           type="text"
           fullWidth
           margin="dense"
-          value={form.priceSell}
+          value={formatRupiah(form.priceSell)}
           onChange={(e) =>{
             let value = e.target.value;
 

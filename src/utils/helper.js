@@ -201,3 +201,7 @@ export const mergeSalesWithProductName = (sales, products) => {
   }));
 };
 
+export const formatRupiah = (value) => {
+  if (!value) return "";
+  return new Intl.NumberFormat("id-ID").format(value);
+};
