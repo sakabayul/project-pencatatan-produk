@@ -11,6 +11,7 @@ import {
 import dayjs from "dayjs";
 import { useAuth } from "@/app/hooks";
 import { listenSales } from "@/services/salesService";
+import { listenGuards } from "@/services/guardService";
 import { listenProducts } from "@/services/productService";
 import { useState, useEffect, useMemo } from "react";
 import { generateSalesReport } from "@/services/reportService";
@@ -30,8 +31,10 @@ export default function ExportPage() {
 
   const [sales, setSales] = useState([]);
   const [products, setProducts] = useState([]);
+  const [guards, setGuards] = useState([]);
   const [salesLoaded, setSalesLoaded] = useState(false);
   const [productsLoaded, setProductsLoaded] = useState(false);
+  const [guardsLoaded, setGuardsLoaded] = useState(false);
 
   const [mode, setMode] = useState("monthly");
   const [month, setMonth] = useState(dayjs().format("YYYY-MM"));
@@ -66,6 +69,17 @@ export default function ExportPage() {
 
     return () => unsub();
   }, [user?.workspaceId]);
+
+  useEffect(() => {
+      if (!user?.workspaceId) return;
+  
+      const unsub = listenGuards(user.workspaceId, (data) => {
+        setGuards(data);
+        setGuardsLoaded(true);
+      });
+  
+      return () => unsub();
+    }, [user?.workspaceId]);
 
   const validate = () => {
     if (mode === "range") {
@@ -111,7 +125,7 @@ export default function ExportPage() {
       }
 
       const productSummary = buildProductSummary(filtered);
-      const globalSummary = buildGlobalSummary(filtered);
+      const globalSummary = buildGlobalSummary(filtered, guards);
 
       await generateSalesReport({
         products: productSummary,
@@ -135,7 +149,7 @@ export default function ExportPage() {
     }
   };
 
-  const loading2 = productsLoaded && salesLoaded;
+  const loading2 = productsLoaded && salesLoaded && guardsLoaded;
   if (!loading2) {
     return <AnimatedLoading text="Menyiapkan Data Penjualan..." />;
   }

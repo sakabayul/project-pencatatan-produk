@@ -1,4 +1,6 @@
 export function salesTemplate({ products, summary, filter }) {
+  const grandTotalUntung = products.reduce((sum, p) => sum + p.totalUntung, 0);
+
   return `
   <html>
   <head>
@@ -86,6 +88,15 @@ export function salesTemplate({ products, summary, filter }) {
       tr:nth-child(even) {
         background: #f9f9f9;
       }
+      
+      tfoot tr {
+        border-top: 2px solid #000;
+      }
+
+      tfoot td {
+        padding-top: 6px;
+        padding-bottom: 6px;
+      }
 
       .footer {
         position: fixed;
@@ -129,7 +140,7 @@ export function salesTemplate({ products, summary, filter }) {
     <!-- SUMMARY -->
     <div class="summary">
       <div class="card">
-        <h3>Metode Pembayaran</h3>
+        <h3>Pembayaran</h3>
         <p>
           ${Object.entries(summary.metode)
             .map(([k,v]) => `${k}: ${v} trs`)
@@ -147,18 +158,27 @@ export function salesTemplate({ products, summary, filter }) {
       </div>
 
       <div class="card">
+        <h3>Total Harga</h3>
+        <p>Rp ${summary.totalHarga.toLocaleString("id-ID")}</p> </br>
+
         <h3>Total Modal</h3>
-        <p>Rp ${summary.totalModal.toLocaleString("id-ID")}</p>
+        <p style="color: red">-Rp ${summary.totalModal.toLocaleString("id-ID")}</p> </br>
       </div>
 
       <div class="card">
-        <h3>Total Jual</h3>
-        <p>Rp ${summary.totalJual.toLocaleString("id-ID")}</p>
+        <h3>Total Sblm D</h3>
+        <p>Rp ${grandTotalUntung.toLocaleString("id-ID")}</p> </br>
+        
+        <h3>Total Diskon</h3>
+        <p style="color: red">-Rp ${summary.totalDiskon.toLocaleString("id-ID")}</p>
       </div>
 
       <div class="card">
-        <h3>Total Untung</h3>
-        <p>Rp ${summary.totalUntung.toLocaleString("id-ID")}</p>
+        <h3>Total Laba</h3>
+        <p style="color: green">Rp ${summary.totalUntung.toLocaleString("id-ID")}</p> </br>
+
+        <h3>Total M + D</h3>
+        <p style="color: red">-Rp ${(summary.totalModal + summary.totalDiskon).toLocaleString("id-ID")}</p>
       </div>
     </div>
 
@@ -169,8 +189,8 @@ export function salesTemplate({ products, summary, filter }) {
           <th>No</th>
           <th>Nama Barang</th>
           <th>QTY</th>
-          <th>Total Modal</th>
           <th>Total Jual</th>
+          <th>Total Modal</th>
           <th>Total Untung</th>
         </tr>
       </thead>
@@ -181,12 +201,28 @@ export function salesTemplate({ products, summary, filter }) {
             <td style="text-align: center">${i + 1}</td>
             <td>${p.name}</td>
             <td style="text-align: center">${p.qty}</td>
-            <td>Rp ${p.totalModal.toLocaleString("id-ID")}</td>
             <td>Rp ${p.totalJual.toLocaleString("id-ID")}</td>
+            <td>Rp ${p.totalModal.toLocaleString("id-ID")}</td>
             <td>Rp ${p.totalUntung.toLocaleString("id-ID")}</td>
           </tr>
         `).join("")}
       </tbody>
+
+      <tfoot>
+        <tr style="font-weight: bold; background: #f5f5f5">
+          <td colspan="3" style="text-align: center">TOTAL</td>
+          <td>
+            Rp ${summary.totalHarga.toLocaleString("id-ID")}
+          </td>
+          <td style="color: red">
+            -Rp ${summary.totalModal.toLocaleString("id-ID")}
+          </td>
+          <td>
+            <p>Rp ${grandTotalUntung.toLocaleString("id-ID")} <span style="color: red">(-${summary.totalDiskon.toLocaleString("id-ID")})</span></p>
+            <p style="color: green">Rp ${summary.totalUntung.toLocaleString("id-ID")}</p>
+          </td>
+        </tr>
+      </tfoot>
     </table>
 
     <!-- FOOTER -->

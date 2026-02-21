@@ -113,12 +113,12 @@ export default function SalesDetailModal({
               value2={data.discountValue}
             />
             <SummaryBox
-              label="Total Modal"
-              value={totals.totalModal}
-            />
-            <SummaryBox
               label="Total Tagihan"
               value={data.finalTotal}
+            />
+            <SummaryBox
+              label="Total Modal"
+              value={totals.totalModal}
             />
             <SummaryBox
               label="Total Laba"
@@ -205,10 +205,10 @@ export default function SalesDetailModal({
 
       <ConfirmDialog
         open={Boolean(openConfirm)}
-        title={`Hapus Data Penjualan: ${parseDateHour(data.createdAt)}?`}
-        description="Data penjualan yang dihapus tidak akan bisa dikembalikan."
+        title={`Hapus Penjualan: ${parseDateHour(data.createdAt)}?`}
+        description="Penjualan yang dihapus tidak akan bisa dikembalikan."
         confirmText="Ya, Hapus"
-        dangerNote="Pastikan data Penjualan ini sudah benar-benar tidak diperlukan."
+        dangerNote="Pastikan Penjualan ini sudah benar-benar tidak diperlukan."
         onCancel={() => setOpenConfirm(false)}
         onConfirm={() => {
           handleDelete();

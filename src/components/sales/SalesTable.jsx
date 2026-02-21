@@ -11,9 +11,8 @@ import {
 } from "@mui/material";
 import { useState, useEffect } from "react";
 import SalesDetailModal from "./SalesDetailModal";
-import { parseDate, parseHour, calculateSaleSummary } from "@/utils/helper";
+import { parseDate, parseHour, calculateSaleSummary, findNameData } from "@/utils/helper";
 import FeedbackModal from "@/components/common/FeedbackModal";
-import { findNameData } from "@/utils/helper";
 
 export default function SalesTable({ sales, guards, products }) {
   const [detail, setDetail] = useState(null);

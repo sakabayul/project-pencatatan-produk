@@ -1,8 +1,58 @@
 import dayjs from 'dayjs'
 
 export const parseDate = (value) => {
-  return dayjs(value?.toDate()).format("DD MMM YYYY")
-}
+  if (!value) return "-";
+
+  let dateObj;
+
+  // 🔹 Firestore Timestamp
+  if (typeof value?.toDate === "function") {
+    dateObj = value.toDate();
+  }
+  // 🔹 Dayjs object
+  else if (value?.$d) {
+    dateObj = value.$d;
+  }
+  // 🔹 Date object
+  else if (value instanceof Date) {
+    dateObj = value;
+  }
+  // 🔹 String (YYYY-MM-DD)
+  else if (typeof value === "string") {
+    dateObj = new Date(value);
+  } else {
+    return "-";
+  }
+
+  return dayjs(dateObj).format("DD MMM YYYY");
+};
+
+export const parseMonth = (value) => {
+  if (!value) return "-";
+
+  let dateObj;
+
+  // 🔹 Firestore Timestamp
+  if (typeof value?.toDate === "function") {
+    dateObj = value.toDate();
+  }
+  // 🔹 Dayjs object
+  else if (value?.$d) {
+    dateObj = value.$d;
+  }
+  // 🔹 Date object
+  else if (value instanceof Date) {
+    dateObj = value;
+  }
+  // 🔹 String (YYYY-MM-DD)
+  else if (typeof value === "string") {
+    dateObj = new Date(value);
+  } else {
+    return "-";
+  }
+
+  return dayjs(dateObj).format("MMM YYYY");
+};
 
 export const parseHour = (value) => {
   return dayjs(value?.toDate()).format("HH:mm")
@@ -83,35 +133,54 @@ export const buildProductSummary = (sales) => {
   return Object.values(map)
 }
 
-export const buildGlobalSummary = (sales) => {
-  let totalModal = 0
-  let totalJual = 0
+export const buildGlobalSummary = (sales, guards = []) => {
+  let totalHarga = 0;
+  let totalModal = 0;
+  let totalJual = 0;
+  let totalDiskon = 0;
 
-  const metode = {}
-  const penjaga = {}
+  const metode = {};
+  const penjaga = {};
 
-  sales.forEach(s => {
-    totalJual += s.total
+  // 🔥 buat lookup guard biar cepat
+  const guardMap = new Map(guards.map((g) => [g.id, g.name]));
 
-    s.items.forEach(i => {
-      totalModal += i.qty * i.priceBuy
-    })
+  sales.forEach((data) => {
+    totalHarga += data.total;
+    totalJual += data.finalTotal || 0;
+    totalDiskon += data.discountValue || 0;
 
-    // metode pembayaran
-    metode[s.paymentMethod] = (metode[s.paymentMethod] || 0) + 1
+    data.items.forEach((i) => {
+      totalModal += i.qty * i.priceBuy;
+    });
 
-    // penjaga
-    penjaga[s.namePenjaga] = (penjaga[s.namePenjaga] || 0) + 1
-  })
+    // =========================
+    // METODE PEMBAYARAN
+    // =========================
+    metode[data.paymentMethod] =
+      (metode[data.paymentMethod] || 0) + 1;
+
+    // =========================
+    // PENJAGA (pakai cashierId)
+    // =========================
+    const guardName =
+      guardMap.get(data.cashierId) ||
+      data.namePenjaga || // fallback lama kalau ada
+      "Tidak diketahui";
+
+    penjaga[guardName] = (penjaga[guardName] || 0) + 1;
+  });
 
   return {
+    totalHarga,
     totalModal,
     totalJual,
+    totalDiskon,
     totalUntung: totalJual - totalModal,
     metode,
-    penjaga
-  }
-}
+    penjaga,
+  };
+};
 
 export const findNameData = (mainData, secondData, nameData) => {
   return mainData.find((g) => g.id === secondData)?.[nameData] || "";
