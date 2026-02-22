@@ -51,8 +51,8 @@ export default function SalesTable({ sales, guards, products }) {
               <TableRow>
                 <TableCell>Tanggal</TableCell>
                 <TableCell align="center">Jenis</TableCell>
-                <TableCell>Total Harga</TableCell>
-                <TableCell>Total Bayar Stlh D</TableCell>
+                <TableCell>Total Bayar</TableCell>
+                <TableCell>Laba Bersih</TableCell>
                 <TableCell>Metode Bayar</TableCell>
                 <TableCell>Kasir</TableCell>
               </TableRow>
@@ -93,21 +93,54 @@ export default function SalesTable({ sales, guards, products }) {
   
                     {/* RINGKASAN HARGA */}
                     <TableCell>
-                      <Typography fontWeight={600}>
+                      {/* LEVEL 1 - PRIMARY */}
+                      <Typography fontWeight={700} fontSize={15}>
                         Rp {summary.totalJual.toLocaleString("id-ID")}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Modal: Rp {summary.totalAsli.toLocaleString("id-ID")}
+
+                      {/* LEVEL 2 - SECONDARY */}
+                      <Typography variant="caption" color="error.main" display="block">
+                        {/* Modal: Rp {summary.totalAsli.toLocaleString("id-ID")} */}
+                        Diskon: -Rp {sale.discountValue?.toLocaleString("id-ID")}
+                      </Typography>
+
+                      {/* LEVEL 3 - TERTIARY */}
+                      <Typography
+                        variant="caption"
+                        display="block"
+                        color="text.secondary"
+                        fontWeight={500}
+                      >
+                        {/* Bayar: Rp {(summary.totalJual - summary.totalAsli).toLocaleString("id-ID")} */}
+                        Bayar: Rp {(sale.finalTotal).toLocaleString("id-ID")}
                       </Typography>
                     </TableCell>
   
                     {/* KEUNTUNGAN */}
                     <TableCell>
-                      <Typography fontWeight={600}>
+                      {/* LEVEL 1 - PRIMARY */}
+                      <Typography fontWeight={700} fontSize={15}>
                         Rp {(sale.finalTotal).toLocaleString("id-ID")}
                       </Typography>
-                      <Typography variant="caption" color="error.main">
-                        Diskon: -Rp {sale.discountValue?.toLocaleString("id-ID")}
+
+                      {/* LEVEL 2 - SECONDARY */}
+                      <Typography variant="caption" color="error.main" display="block">
+                        Modal: -Rp {summary.totalAsli.toLocaleString("id-ID")}
+                      </Typography>
+
+                      {/* LEVEL 3 - TERTIARY */}
+                      <Typography
+                        variant="caption"
+                        display="block"
+                        color={
+                          (summary.laba - sale.discountValue) >= 0
+                            ? "success.main"
+                            : "error.main"
+                        }
+                        fontWeight={500}
+                      >
+                        {(summary.laba - sale.discountValue) >= 0? "Untung: " : "Rugi: "} 
+                        Rp {(summary.laba - sale.discountValue).toLocaleString("id-ID")}
                       </Typography>
                     </TableCell>
   

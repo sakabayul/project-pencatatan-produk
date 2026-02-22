@@ -57,7 +57,8 @@ export default function SalesDetailModal({
     },
   );
 
-  const isProfit = totals.totalLaba >= 0;
+  const labaKotor = totals.totalJual - totals.totalModal;
+  const labaBersih = labaKotor - data.discountValue;
 
   const handleDelete = async () => {
     try {
@@ -102,31 +103,41 @@ export default function SalesDetailModal({
           {/* ================= SUMMARY ================= */}
           <Box
             display="grid"
-            gridTemplateColumns="repeat(auto-fit, minmax(120px, 1fr))"
-            gap={1}
+            gridTemplateColumns="repeat(auto-fit, minmax(140px, 1fr))"
+            gap={2}
             mb={3}
           >
+            {/* 1. TOTAL PENJUALAN */}
             <SummaryBox2
-              label1="Total Harga"
-              label2="Modal"
+              label1="Total - Diskon"
+              label2="Diskon"
               value1={totals.totalJual}
+              value2={data.discountValue}
+            />
+
+            {/* 2. DISKON */}
+            <SummaryBox
+              label="Total Bayar"
+              value={data.finalTotal}
+            />
+            
+            {/* 3. TOTAL FINAL */}
+            <SummaryBox2
+              label1="Total Final - Modal"
+              label2="Modal"
+              value1={data.finalTotal}
               value2={totals.totalModal}
             />
-            <SummaryBox2
-              label1="Total Sebelum Diskon"
-              label2="Diskon"
-              value1={(totals.totalJual - totals.totalModal)}
-              value2={data.discountValue}
-              color={isProfit ? "success.main" : "error.main"}
-            />
+
+            {/* 4. LABA BERSIH */}
             <SummaryBox
-              label="Total Laba"
-              value={(totals.totalLaba - data.discountValue) || 0}
-              color={isProfit ? "success.main" : "error.main"}
-            />
-            <SummaryBox
-              label="Total Bayar Stlh D"
-              value={data.finalTotal}
+              label="Laba Bersih"
+              value={(labaBersih) || 0}
+              color={
+                labaBersih >= 0
+                  ? "success.main"
+                  : "error.main"
+              }
             />
           </Box>
 

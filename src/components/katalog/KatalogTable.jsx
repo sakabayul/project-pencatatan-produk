@@ -72,7 +72,7 @@ export default function KatalogTable({ filtered, cart, addToCart, updateQty }) {
                         <Typography variant="caption" color="text.secondary">
                           {p.stock === 0
                             ? "Stok habis"
-                            : "Klik untuk tambah ke keranjang"}
+                            : "Klik untuk tambah"}
                         </Typography>
                       </TableCell>
   

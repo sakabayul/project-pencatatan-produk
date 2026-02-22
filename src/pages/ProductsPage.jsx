@@ -59,9 +59,28 @@ export default function ProductsPage() {
   // 🔎 FILTER & HANDLE
   // =========================
   const filteredProducts = useMemo(() => {
+    const keyword = search.toLowerCase();
+
     return products
-      .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => (sort === "ASC" ? a.stock - b.stock : b.stock - a.stock));
+      .filter((p) => (p.name || "").toLowerCase().includes(keyword))
+      .sort((a, b) => {
+        // SORT BY NAME
+        if (sort === "ASCN" || sort === "DESCN") {
+          const compare = (a.name || "").localeCompare(b.name || "", "id-ID", {
+            sensitivity: "base",
+          });
+          return sort === "ASCN" ? compare : -compare;
+        }
+
+        // SORT BY STOCK (NUMBER)
+        if (sort === "ASC" || sort === "DESC") {
+          return sort === "ASC"
+            ? (a.stock || 0) - (b.stock || 0)
+            : (b.stock || 0) - (a.stock || 0);
+        }
+
+        return 0;
+      });
   }, [products, search, sort]);
   const handleAdd = () => {
     dispatch({ type: "OPEN_MODAL", payload: null });
@@ -162,7 +181,7 @@ export default function ProductsPage() {
               <Grid item xs={12} md={3}>
                 <TextField
                   select
-                  label="Urutkan Stok"
+                  label="Urutkan"
                   fullWidth
                   size="small"
                   SelectProps={{ native: true }}
@@ -170,7 +189,7 @@ export default function ProductsPage() {
                   onChange={(e) =>
                     dispatch({ type: "SET_SORT", payload: e.target.value })
                   }
-                  helperText="Lihat stok dari paling sedikit / banyak"
+                  helperText="Urutkan produk, sesuai kebutuhan"
                   sx={{
                     width: {
                       xs: 155, // mobile
@@ -180,6 +199,8 @@ export default function ProductsPage() {
                 >
                   <option value="ASC">Paling Sedikit</option>
                   <option value="DESC">Paling Banyak</option>
+                  <option value="ASCN">Nama A-Z</option>
+                  <option value="DESCN">Nama Z-A</option>
                 </TextField>
               </Grid>
 
@@ -196,7 +217,7 @@ export default function ProductsPage() {
                   variant="outlined"
                   color="error"
                   onClick={() => {
-                    dispatch({ type: "SET_SORT", payload: "" });
+                    dispatch({ type: "SET_SEARCH", payload: "" });
                     dispatch({ type: "SET_SORT", payload: "ASC" });
                   }}
                 >
