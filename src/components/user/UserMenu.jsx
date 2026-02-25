@@ -11,6 +11,7 @@ import {
 import LogoutIcon from "@mui/icons-material/Logout"
 import AccountCircle from "@mui/icons-material/AccountCircle"
 import FileDownloadIcon from "@mui/icons-material/FileDownload"
+import PersonIcon from "@mui/icons-material/Person"
 import ConfirmDialog from "@/components/common/ConfirmDialog"
 import { useAuth } from "@/app/hooks"
 import { useNavigate } from "react-router-dom"
@@ -91,7 +92,18 @@ export default function UserMenu() {
         <Divider />
 
         {/* AKSI */}
-        <Box sx={{ my: 1}}>
+        <Box sx={{ my: 1 }}>
+          <MenuItem
+            onClick={() => {
+              navigate("/account")
+              handleClose()
+            }}
+            sx={{ gap: 1, pr: 2 }}
+          >
+            <PersonIcon fontSize="small" />
+            Info Akun
+          </MenuItem>
+
           <MenuItem
             onClick={() => {
               navigate("/export")
