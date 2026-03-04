@@ -9,11 +9,14 @@ import ProductFormModal from "@/components/products/ProductFormModal";
 import EmptyState from "@/components/common/EmptyState";
 import AnimatedLoading from "@/components/common/AnimatedLoading";
 import FeedbackModal from "@/components/common/FeedbackModal";
+import { canAddProduct } from "@/utils/planLimit";
 import { useProductsPageState } from "@/features/products/useProductsPageState";
+import { useNavigate } from "react-router-dom";
 
 export default function ProductsPage() {
-  const { user } = useAuth();
+  const { user, subscriptions } = useAuth();
   const { state, dispatch } = useProductsPageState();
+  const navigate = useNavigate();
   const {
     products,
     loading,
@@ -46,7 +49,7 @@ export default function ProductsPage() {
           payload: {
             open: true,
             status: "error",
-            message: "Internet tidak ada!",
+            message: "Produk tidak ditemukan!",
           },
         });
       },
@@ -54,6 +57,8 @@ export default function ProductsPage() {
 
     return () => unsubscribe?.();
   }, [user?.workspaceId, dispatch]);
+
+
 
   // =========================
   // 🔎 FILTER & HANDLE
@@ -83,22 +88,39 @@ export default function ProductsPage() {
       });
   }, [products, search, sort]);
   const handleAdd = () => {
+    if (!canAddProduct(subscriptions, products.length)) {
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "error",
+          message: "Limit produk sudah tercapai. Upgrade ke PRO 🚀",
+          redirectTo: "/pricing",
+        },
+      });
+      return;
+    }
+
     dispatch({ type: "OPEN_MODAL", payload: null });
   };
   const handleEdit = (product) => {
     dispatch({ type: "OPEN_MODAL", payload: product });
   };
   const closeFeedback = () => {
+    if (feedback.redirectTo) {
+      navigate(feedback.redirectTo);
+    }
+
     dispatch({
       type: "SET_FEEDBACK",
-      payload: { ...feedback, open: false },
+      payload: { ...feedback, open: false, redirectTo: null },
     });
   };
 
   // =========================
   // 🌀 STATE LOADING
   // =========================
-  if (loading) {
+  if (!loading) {
     return <AnimatedLoading text="Menyiapkan Produk..." />;
   }
 

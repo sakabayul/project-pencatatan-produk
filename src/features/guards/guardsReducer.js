@@ -1,6 +1,6 @@
 export const initialState = {
   guards: [],
-  loading: true,
+  loading: false,
   open: false,
   openConfirm: false,
   selected: null,
@@ -10,6 +10,7 @@ export const initialState = {
     title: "",
     status: "success",
     message: "",
+    redirectTo: null,
   },
 };
 
@@ -25,7 +26,7 @@ export function guardsReducer(state, action) {
       return {
         ...state,
         guards: action.payload,
-        loading: false,
+        loading: true,
       };
 
     case "OPEN_MODAL":
@@ -65,7 +66,6 @@ export function guardsReducer(state, action) {
         openConfirm: false,
       };
 
-    default:
-      return state;
+    default: return state;
   }
 }

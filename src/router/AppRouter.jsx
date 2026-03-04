@@ -11,7 +11,9 @@ import ProductsCatalogPage from "@/pages/ProductsCatalogPage"
 import ProductsAnalisisPage from "@/pages/ProductsAnalisisPage"
 import NotFoundPage from "@/pages/NotFoundPage"
 import RequireAuth from "@/auth/RequireAuth"
-import ExportPage from "../pages/user/export/ExportPage"
+import ExportPage from "@/pages/user/export/ExportPage"
+import AccountPage from "@/pages/user/AccountPage"
+import PricingPage from "../pages/pricing/PricingPage"
 
 export const router = createHashRouter([
   // 🔓 PUBLIC (TANPA NAVBAR)
@@ -31,11 +33,13 @@ export const router = createHashRouter([
     ),
     children: [
       { path: "/", element: <SalesPage /> },
-      { path: "/analysis", element: <ProductsAnalisisPage /> },
+      { path: "/analysis", element: <ProductsAnalisisPage />, handle: { feature: "analytics" } },
       { path: "/products", element: <ProductsPage /> },
       { path: "/guards", element: <GuardsPage /> },
       { path: "/catalog", element: <ProductsCatalogPage /> },
-      { path: "/export", element: <ExportPage /> },
+      { path: "/export", element: <ExportPage />, handle: { feature: "exportData" } },
+      { path: "/account", element: <AccountPage /> },
+      { path: "/pricing", element: <PricingPage /> },
     ],
   },
 

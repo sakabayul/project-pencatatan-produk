@@ -9,10 +9,13 @@ import { listenGuards } from "@/services/guardService";
 import AnimatedLoading from "@/components/common/AnimatedLoading";
 import FeedbackModal from "@/components/common/FeedbackModal";
 import { useGuardsPageState } from "@/features/guards/useGuardsPageState";
+import { canAddGuard } from "@/utils/planLimit";
+import { useNavigate } from "react-router-dom";
 
 export default function GuardsPage() {
-  const { user } = useAuth();
+  const { user, subscriptions } = useAuth();
   const { state, dispatch } = useGuardsPageState();
+  const navigate = useNavigate();
   const {
     guards,
     loading,
@@ -29,7 +32,7 @@ export default function GuardsPage() {
   useEffect(() => {
     if (!user?.workspaceId) return;
 
-    dispatch({ type: "SET_LOADING", payload: true });
+    dispatch({ type: "SET_LOADING", payload: false });
 
     const unsubscribe = listenGuards(
       user.workspaceId,
@@ -38,13 +41,13 @@ export default function GuardsPage() {
       },
       (error) => {
         console.error(error);
-        dispatch({ type: "SET_LOADING", payload: false });
+        dispatch({ type: "SET_LOADING", payload: true });
         dispatch({
           type: "SET_FEEDBACK",
           payload: {
             open: true,
             status: "error",
-            message: "Internet tidak ada!",
+            message: "Penjaga tidak ditemukan!",
           },
         });
       },
@@ -52,6 +55,8 @@ export default function GuardsPage() {
 
     return () => unsubscribe?.();
   }, [user?.workspaceId, dispatch]);
+
+
 
   // ======================
   // 🔍 FILTER & HANDLE
@@ -62,22 +67,39 @@ export default function GuardsPage() {
     );
   }, [guards, search]);
   const handleAdd = () => {
+    if (!canAddGuard(subscriptions, guards.length)) {
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "error",
+          message: "Limit penjaga sudah tercapai. Upgrade ke PRO 🚀",
+          redirectTo: "/pricing",
+        },
+      });
+      return;
+    }
+
     dispatch({ type: "OPEN_MODAL", payload: null });
   };
   const handleEdit = (guard) => {
     dispatch({ type: "OPEN_MODAL", payload: guard });
   };
   const closeFeedback = () => {
+    if (feedback.redirectTo) {
+      navigate(feedback.redirectTo);
+    }
+
     dispatch({
       type: "SET_FEEDBACK",
-      payload: { ...feedback, open: false },
+      payload: { ...feedback, open: false, redirectTo: null },
     });
   };
 
   // ======================
   // 🌀 STATE LOADING
   // ======================
-  if (loading) {
+  if (!loading) {
     return (
       <AnimatedLoading text="Menyiapkan Penjaga..." />
     );

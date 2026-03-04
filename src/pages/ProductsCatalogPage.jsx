@@ -1,32 +1,38 @@
 import { useAuth } from "@/app/hooks";
-import { listenGuards } from "@/services/guardService";
 import { listenProducts } from "@/services/productService";
+import { listenGuards } from "@/services/guardService";
+import { listenSales } from "@/services/salesService";
 import { Button, TextField, Box, Typography, Grid } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 
+import { useCatalogPageState } from "@/features/catalog/useCatalogPageState";
 import KatalogPaymentModal from "@/components/katalog/KatalogPaymentModal";
 import KatalogTable from "@/components/katalog/KatalogTable";
 import EmptyState from "@/components/common/EmptyState";
 import AnimatedLoading from "@/components/common/AnimatedLoading";
 import FeedbackModal from "@/components/common/FeedbackModal";
+import { useNavigate } from "react-router-dom";
+import { canAddTransaction } from "@/utils/planLimit";
 
 export default function ProductCatalogPage() {
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, subscriptions } = useAuth();
+  const { state, dispatch } = useCatalogPageState();
 
-  const [products, setProducts] = useState([]);
-  const [guards, setGuards] = useState([]);
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [guardsLoaded, setGuardsLoaded] = useState(false);
+  const {
+    products,
+    guards,
+    sales,
+    productsLoaded,
+    guardsLoaded,
+    salesLoaded,
+    openPay,
+    cart,
+    search,
+    feedback,
+  } = state;
 
-  const [openPay, setOpenPay] = useState(false);
-  const [cart, setCart] = useState({});
-  const [search, setSearch] = useState("");
 
-  const [feedback, setFeedback] = useState({
-    open: false,
-    status: "success",
-    message: "",
-  });
 
   // ============================
   // 🔥 LISTEN FIRESTORE
@@ -36,23 +42,35 @@ export default function ProductCatalogPage() {
     if (!user?.workspaceId) return;
 
     const unsub = listenProducts(user.workspaceId, (data) => {
-      setProducts(data);
-      setProductsLoaded(true);
+      dispatch({ type: "SET_PRODUCTS", payload: data });
     });
 
     return () => unsub();
-  }, [user?.workspaceId]);
+  }, [user?.workspaceId, dispatch]);
+
   // 🔥 REALTIME GUARDS
   useEffect(() => {
     if (!user?.workspaceId) return;
 
     const unsub = listenGuards(user.workspaceId, (data) => {
-      setGuards(data);
-      setGuardsLoaded(true);
+      dispatch({ type: "SET_GUARDS", payload: data });
     });
 
     return () => unsub();
-  }, [user?.workspaceId]);
+  }, [user?.workspaceId, dispatch]);
+
+  // 🔥 REALTIME SALES
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const unsub = listenSales(user.workspaceId, (data) => {
+      dispatch({ type: "SET_SALES", payload: data });
+    });
+
+    return () => unsub();
+  }, [user?.workspaceId, dispatch]);
+
+
 
   // ============================
   // 🔍 FILTER & HANDLE
@@ -63,20 +81,21 @@ export default function ProductCatalogPage() {
     );
   }, [products, search]);
   const addToCart = (product) => {
-    setCart((prev) => {
-      const existing = prev[product.id];
-      return {
-        ...prev,
-        [product.id]: {
-          product_id: product.id,
-          name: product.name,
-          priceSell: product.priceSell,
-          priceBuy: product.priceBuy,
-          stock: product.stock,
-          qty: existing ? existing.qty + 1 : 1,
-        },
-      };
-    });
+    const existing = cart[product.id];
+
+    const newCart = {
+      ...cart,
+      [product.id]: {
+        product_id: product.id,
+        name: product.name,
+        priceSell: product.priceSell,
+        priceBuy: product.priceBuy,
+        stock: product.stock,
+        qty: existing ? existing.qty + 1 : 1,
+      },
+    };
+
+    dispatch({ type: "SET_CART", payload: newCart });
   };
   const updateQty = (id, qty) => {
     const product = products.find((p) => p.id === id);
@@ -86,17 +105,20 @@ export default function ProductCatalogPage() {
     if (qty <= 0) {
       const newCart = { ...cart };
       delete newCart[id];
-      setCart(newCart);
+      dispatch({ type: "SET_CART", payload: newCart });
       return;
     }
 
-    setCart((prev) => ({
-      ...prev,
-      [id]: {
-        ...prev[id],
-        qty,
+    dispatch({
+      type: "SET_CART",
+      payload: {
+        ...cart,
+        [id]: {
+          ...cart[id],
+          qty,
+        },
       },
-    }));
+    });
   };
   const total = useMemo(() => {
     return Object.values(cart).reduce(
@@ -104,16 +126,46 @@ export default function ProductCatalogPage() {
       0,
     );
   }, [cart]);
+  const handlePay = () => {
+    if (!canAddTransaction(subscriptions, sales.length)) {
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "error",
+          message: "Limit penjualan bulan ini sudah tercapai. Upgrade ke PRO 🚀",
+          redirectTo: "/pricing",
+        },
+      });
+      return;
+    }
+
+    dispatch({ type: "OPEN_PAY" });
+  };
+  const closeFeedback = () => {
+    if (feedback.redirectTo) {
+      navigate(feedback.redirectTo);
+    }
+
+    dispatch({
+      type: "SET_FEEDBACK",
+      payload: { ...feedback, open: false, redirectTo: null },
+    });
+  };
+
+
 
   // ============================
   // 🌀 STATE LOADING
   // ============================
-  const loading = productsLoaded && guardsLoaded;
+  const loading = productsLoaded && guardsLoaded && salesLoaded;
   if (!loading) {
     return (
       <AnimatedLoading text="Menyiapkan Katalog Produk..." />
     );
   }
+
+
 
   // ============================
   // 🖥️ UI
@@ -160,7 +212,7 @@ export default function ProductCatalogPage() {
                 size="small"
                 fullWidth
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => dispatch({ type: "SET_SEARCH", payload: e.target.value })}
                 helperText="Pencarian berdasarkan nama produk"
                 sx={{
                   width: {
@@ -177,7 +229,6 @@ export default function ProductCatalogPage() {
         <KatalogTable
           filtered={filteredProducts}
           cart={cart}
-          setCart={setCart}
           addToCart={addToCart}
           updateQty={updateQty}
         />
@@ -210,7 +261,7 @@ export default function ProductCatalogPage() {
             variant="contained"
             size="large"
             disabled={Object.keys(cart).length === 0}
-            onClick={() => setOpenPay(true)}
+            onClick={handlePay}
           >
             Lanjut ke Pembayaran
           </Button>
@@ -218,24 +269,23 @@ export default function ProductCatalogPage() {
 
         {/* PAYMENT MODAL */}
         <KatalogPaymentModal
+          guards={guards}
           open={openPay}
           cart={cart}
-          setCart={setCart}
           total={total}
-          onClose={() => setOpenPay(false)}
+          onClose={() => dispatch({ type: "CLOSE_PAY" })}
           onSuccess={() => {
-            setCart({});
-            setOpenPay(false);
+            dispatch({ type: "RESET_CART" });
+            dispatch({ type: "CLOSE_PAY" });
           }}
-          guards={guards}
-          setFeedback={setFeedback}
+          dispatch={dispatch}
         />
 
         <FeedbackModal
           open={feedback.open}
           status={feedback.status}
           message={feedback.message}
-          onClose={() => setFeedback({ ...feedback, open: false })}
+          onClose={closeFeedback}
         />
       </Box>
     );

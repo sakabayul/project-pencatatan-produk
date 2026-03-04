@@ -1,0 +1,213 @@
+import {
+  Box,
+  Typography,
+  Card,
+  CardContent,
+  CardActions,
+  Button,
+  Divider,
+} from "@mui/material";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CancelIcon from "@mui/icons-material/Cancel";
+import StarIcon from "@mui/icons-material/Star";
+
+import { useEffect, useState } from "react";
+import { useAuth } from "@/app/hooks";
+import AnimatedLoading from "@/components/common/AnimatedLoading";
+import { generateWhatsAppLink } from "@/utils/whatsapp";
+import { getPlans } from "@/services/saasService";
+
+const PricingPage = () => {
+  const { user, subscriptions } = useAuth();
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user?.workspaceId) return;
+
+    const fetchPlans = async () => {
+      try {
+        const data = await getPlans();
+        setPlans(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPlans();
+  }, [user?.workspaceId]);
+
+  const formatLimit = (value) => {
+    if (value === -1) return "Unlimited";
+    return value;
+  };
+
+  const formatFeatureName = (key) => {
+    return key
+      .replace(/([A-Z])/g, " $1")   // tambahkan spasi sebelum huruf besar
+      .replace(/^./, (str) => str.toUpperCase()); // kapital huruf pertama
+  };
+
+  const handleSelectPlan = (planName) => {
+    const url = generateWhatsAppLink(planName);
+    window.open(url, "_blank");
+  };
+
+  if (loading) return <AnimatedLoading text="Menyiapkan Paket..." />;
+
+  return (
+    <Box py={8} px={2}>
+      {/* HEADER */}
+      <Box textAlign="center" mb={6}>
+        <Typography variant="h4" fontWeight="bold" gutterBottom>
+          Pilih Paket yang Sesuai
+        </Typography>
+        <Typography variant="body1" color="text.secondary">
+          Mulai gratis, upgrade kapan saja sesuai kebutuhan bisnis kamu
+        </Typography>
+      </Box>
+
+      {/* FLEX CONTAINER */}
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        justifyContent="center"
+        gap={4}
+      >
+        {plans.map((plan) => (
+          <Box
+            key={plan.name}
+            sx={{
+              width: "100%",
+              maxWidth: 500,
+              flex: "1 1 300px",
+            }}
+          >
+            <Card
+              sx={{
+                height: "100%",
+                borderRadius: 4,
+                boxShadow: plan.isPopular ? 6 : 2,
+                border: plan.isPopular
+                  ? "2px solid #1976d2"
+                  : "1px solid #eee",
+                display: "flex",
+                flexDirection: "column",
+                p: 2,
+              }}
+            >
+              <CardContent sx={{ flexGrow: 1 }}>
+                {/* PLAN TITLE */}
+                <Box
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  mb={1}
+                >
+                  <Typography variant="h6" fontWeight="bold">
+                    {plan.name}
+                  </Typography>
+
+                  {plan.isPopular && (
+                    <StarIcon color="primary" />
+                  )}
+                </Box>
+
+                {/* PRICE */}
+                <Typography variant="h4" fontWeight="bold" mb={1}>
+                  {plan.price.monthly === 0
+                    ? "Gratis"
+                    : `Rp ${plan.price.monthly.toLocaleString()}`}
+                </Typography>
+
+                <Typography variant="body2" color="text.secondary" mb={2}>
+                  {plan.description}
+                </Typography>
+
+                <Divider sx={{ mb: 2 }} />
+
+                {/* LIMITS */}
+                <Typography fontWeight="bold" mb={1}>
+                  Limit:
+                </Typography>
+
+                <Box display="flex" flexDirection="column" gap={0.5}>
+                  <Typography variant="body2">
+                    Produk: {formatLimit(plan.limits.maxProducts)}
+                  </Typography>
+                  <Typography variant="body2">
+                    Transaksi: {formatLimit(plan.limits.maxTransactions)}
+                  </Typography>
+                  <Typography variant="body2">
+                    User: {formatLimit(plan.limits.maxUsers)}
+                  </Typography>
+                </Box>
+
+                <Divider sx={{ my: 2 }} />
+
+                {/* FEATURES */}
+                <Typography fontWeight="bold" mb={1}>
+                  Fitur:
+                </Typography>
+
+                <Box display="flex" flexDirection="column" gap={1}>
+                  {Object.entries(plan.features).map(
+                    ([featureName, enabled]) => (
+                      <Box
+                        key={featureName}
+                        display="flex"
+                        alignItems="center"
+                        gap={1}
+                      >
+                        {enabled ? (
+                          <CheckCircleIcon
+                            fontSize="small"
+                            color="success"
+                          />
+                        ) : (
+                          <CancelIcon
+                            fontSize="small"
+                            color="disabled"
+                          />
+                        )}
+                        <Typography
+                          variant="body2"
+                          color={
+                            enabled
+                              ? "text.primary"
+                              : "text.disabled"
+                          }
+                        >
+                          {formatFeatureName(featureName)}
+                        </Typography>
+                      </Box>
+                    )
+                  )}
+                </Box>
+              </CardContent>
+
+              {/* BUTTON */}
+              <CardActions>
+                <Button
+                  fullWidth
+                  variant={
+                    plan.isPopular ? "contained" : "outlined"
+                  }
+                  size="large"
+                  onClick={() => handleSelectPlan(plan.name)}
+                  disabled={subscriptions.planName === plan.name}
+                >
+                  {subscriptions.planName === plan.name? "Aktif" : "Pilih Paket"}
+                </Button>
+              </CardActions>
+            </Card>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+};
+
+export default PricingPage;
