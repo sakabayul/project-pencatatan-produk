@@ -9,7 +9,7 @@ import {
 import { useAuth } from "@/app/hooks"
 
 export default function AccountPage() {
-  const { user, workspace, subscriptions } = useAuth(); console.log(workspace, subscriptions)
+  const { user, workspace, subscriptions } = useAuth();
 
   if (!user) return null
 
