@@ -103,7 +103,7 @@ export default function AccountPage() {
               <Chip
                 label={`Status: ${subscriptions?.status}`}
                 color={
-                  workspace?.status === "active" ? "success" : "default"
+                  subscriptions?.status === "active" ? "success" : "default"
                 }
                 sx={{
                   cursor: "pointer",
