@@ -63,6 +63,7 @@ const ProductsAnalisisPage = () => {
   // ================= LISTEN DATA =================
   useEffect(() => {
     if (!user?.workspaceId) return;
+    
     return listenSales(user.workspaceId, (data) => {
       setSales(data);
       setSalesLoaded(true);

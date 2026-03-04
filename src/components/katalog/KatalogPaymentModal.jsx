@@ -24,6 +24,7 @@ import { useAuth } from "@/app/hooks";
 import { createSale } from "@/services/salesService";
 import { formatRupiah } from "@/utils/helper";
 import { updateProductStock } from "@/services/productService";
+import { useCatalogPageState } from "@/features/catalog/useCatalogPageState";
 
 export default function KatalogPaymentModal({
   open,
@@ -32,22 +33,22 @@ export default function KatalogPaymentModal({
   onClose,
   onSuccess,
   guards = [],
-  setFeedback,
-  setCart,
 }) {
   const { user } = useAuth();
+  const { state, dispatch } = useCatalogPageState();
+  const [loading, setLoading] = useState(false);
+
+  const {
+    cashierId,
+    paymentMethod,
+    discountType, // percent | nominal
+    discountPercent,
+    discountNominal,
+  } = state;
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
   const items = Object.values(cart);
-
-  const [cashierId, setCashierId] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("Tunai");
-  const [loading, setLoading] = useState(false);
-  const [discountType, setDiscountType] = useState("nominal"); // percent | nominal
-  const [discountPercent, setDiscountPercent] = useState(0);
-  const [discountNominal, setDiscountNominal] = useState(0);
 
   // ======================
   // 🚨 CEK STOK
@@ -93,16 +94,22 @@ export default function KatalogPaymentModal({
       );
 
       onSuccess();
-      setFeedback({
-        open: true,
-        status: "success",
-        message: "Berhasil memproses pembayaran.",
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "success",
+          message: "Berhasil memproses pembayaran.",
+        },
       });
     } catch (err) {
-      setFeedback({
-        open: true,
-        status: "error",
-        message: `Gagal memproses pembayaran!`,
+      dispatch({
+        type: "SET_FEEDBACK",
+        payload: {
+          open: true,
+          status: "error",
+          message: "Gagal memproses pembayaran!",
+        },
       });
       console.error(err);
     } finally {
@@ -110,11 +117,11 @@ export default function KatalogPaymentModal({
     }
   };
   const handleChangeDiscountType = (type) => {
-    setDiscountType(type);
+    dispatch({ type: "SET_DISCOUNT_TYPE", payload: type })
 
     // reset nilai sebelumnya
-    setDiscountPercent(0);
-    setDiscountNominal(0);
+    dispatch({ type: "SET_DISCOUNT_PERCENT", payload: 0 })
+    dispatch({ type: "SET_DISCOUNT_NOMINAL", payload: 0 })
   };
 
   const discountValue = useMemo(() => {
@@ -210,21 +217,26 @@ export default function KatalogPaymentModal({
                         onChange={(e) => {
                           let value = e.target.value;
 
-                          // Hanya angka
+                          // hanya angka
                           value = value.replace(/\D/g, "");
 
-                          // Hapus leading zero (kecuali kalau memang 0)
+                          // hapus leading zero
                           value = value.replace(/^0+(?!$)/, "");
 
                           const numericValue = Number(value);
 
-                          setCart((prev) => ({
-                            ...prev,
+                          const newCart = {
+                            ...cart,
                             [item.product_id]: {
-                              ...prev[item.product_id],
+                              ...cart[item.product_id],
                               priceSell: numericValue,
                             },
-                          }));
+                          };
+
+                          dispatch({
+                            type: "SET_CART",
+                            payload: newCart,
+                          });
                         }}
                         sx={{
                           width: {
@@ -331,7 +343,8 @@ export default function KatalogPaymentModal({
                 let val = e.target.value.replace(/\D/g, "");
                 if (val > 100) val = 100;
                 if (val < 0) val = 0;
-                setDiscountPercent(Number(val));
+                
+                dispatch({ type: "SET_DISCOUNT_PERCENT", payload: Number(val) })
               }}
               inputProps={{ min: 0, max: 100 }}
             />
@@ -343,7 +356,7 @@ export default function KatalogPaymentModal({
               value={formatRupiah(discountNominal)}
               onChange={(e) => {
                 let value = e.target.value.replace(/\D/g, "");
-                setDiscountNominal(Number(value));
+                dispatch({ type: "SET_DISCOUNT_NOMINAL", payload: Number(value) })
               }}
             />
           )}
@@ -426,7 +439,7 @@ export default function KatalogPaymentModal({
             helperText="Pilih siapa yang melayani transaksi ini"
             fullWidth
             value={cashierId}
-            onChange={(e) => setCashierId(e.target.value)}
+            onChange={(e) => dispatch({ type: "SET_CASHIER_ID", payload: e.target.value })}
           >
             {guards.map((g) => (
               <MenuItem key={g.id} value={g.id}>
@@ -443,7 +456,7 @@ export default function KatalogPaymentModal({
             helperText="Cara pelanggan melakukan pembayaran"
             fullWidth
             value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
+            onChange={(e) => dispatch({ type: "SET_PAYMENT_METHOD", payload: e.target.value })}
           >
             <MenuItem value="Tunai">Tunai</MenuItem>
             <MenuItem value="QRIS">QRIS</MenuItem>

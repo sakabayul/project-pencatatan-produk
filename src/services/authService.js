@@ -1,8 +1,10 @@
 import {
   doc,
+  getDoc,
+  setDoc,
+  addDoc,
   collection,
   serverTimestamp,
-  runTransaction,
   query,
   where,
   getDocs
@@ -11,6 +13,7 @@ import { db } from "@/lib/firebase"
 
 export async function handleUserLogin(user) {
   const userRef = doc(db, "users", user.uid)
+  const userSnap = await getDoc(userRef)
 
   // 🔍 cari default plan
   const planQuery = query(
@@ -25,54 +28,50 @@ export async function handleUserLogin(user) {
 
   const planId = planSnap.docs[0].id
 
-  return await runTransaction(db, async (transaction) => {
-    const userSnap = await transaction.get(userRef)
+  if (userSnap.exists()) {
+    return userSnap.data()
+  }
 
-    // ✅ kalau user sudah ada → stop
-    if (userSnap.exists()) {
-      return userSnap.data()
-    }
-
-    // 🔹 buat workspace (ID pakai UID biar tidak double)
-    const workspaceRef = doc(db, "workspaces", user.uid)
-
-    transaction.set(workspaceRef, {
-      name: `${user.displayName}'s Workspace`,
-      ownerId: user.uid,
-      status: "active",
-      createdAt: serverTimestamp(),
-    })
-
-    // 🔹 buat subscription
-    const subscriptionRef = doc(collection(db, "subscriptions"))
-
-    transaction.set(subscriptionRef, {
-      workspaceId: workspaceRef.id,
-      planId: planId,
-      status: "active",
-      billingCycle: "monthly",
-      startDate: serverTimestamp(),
-      endDate: null,
-      provider: "manual",
-      createdAt: serverTimestamp(),
-    })
-
-    // 🔹 buat user
-    transaction.set(userRef, {
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      photoURL: user.photoURL,
-      workspaceId: workspaceRef.id,
-      role: "owner",
-      createdAt: serverTimestamp(),
-    })
-
-    // 🔹 update workspace -> subscription
-    transaction.update(workspaceRef, {
-      subscriptionId: subscriptionRef.id,
-    })
-
-    return user
+  // 1️⃣ create workspace
+  const workspaceRef = await addDoc(collection(db, "workspaces"), {
+    name: `${user.displayName}'s Workspace`,
+    ownerId: user.uid,
+    createdAt: serverTimestamp(),
   })
+
+  // 2️⃣ create user dulu (penting!)
+  const userData = {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+    photoURL: user.photoURL,
+    workspaceId: workspaceRef.id,
+    role: "owner",
+    createdAt: serverTimestamp(),
+  }
+
+  await setDoc(userRef, userData)
+
+  // 3️⃣ baru create subscription
+  const subscriptionRef = await addDoc(collection(db, "subscriptions"), {
+    workspaceId: workspaceRef.id,
+    planId: planId,
+    status: "active",
+    billingCycle: "monthly",
+    startDate: serverTimestamp(),
+    endDate: null,
+    provider: "manual",
+    createdAt: serverTimestamp(),
+  })
+
+  // 4️⃣ link workspace -> subscription
+  await setDoc(
+    doc(db, "workspaces", workspaceRef.id),
+    {
+      subscriptionId: subscriptionRef.id,
+    },
+    { merge: true }
+  )
+
+  return userData
 }

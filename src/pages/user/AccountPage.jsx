@@ -9,7 +9,7 @@ import {
 import { useAuth } from "@/app/hooks"
 
 export default function AccountPage() {
-  const { user, workspace } = useAuth()
+  const { user, workspace, subscriptions } = useAuth(); console.log(workspace, subscriptions)
 
   if (!user) return null
 
@@ -52,11 +52,11 @@ export default function AccountPage() {
                 Informasi Pengguna
               </Typography>
 
-              <InfoItem label="User ID" value={user?.uid} />
-              <InfoItem label="Email" value={user?.email} />
+              <InfoItem label="ID Pengguna" value={user?.uid} />
               <InfoItem label="Nama" value={user?.displayName} />
+              <InfoItem label="Email" value={user?.email} />
               <InfoItem
-                label="Tanggal Bergabung"
+                label="Dibuat Pada"
                 value={formatDate(user?.createdAt)}
               />
             </CardContent>
@@ -69,12 +69,12 @@ export default function AccountPage() {
                 Workspace
               </Typography>
 
-              <InfoItem label="Nama Workspace" value={workspace?.name} />
-              <InfoItem label="Workspace ID" value={workspace?.id} />
-              <InfoItem label="Owner ID" value={workspace?.ownerId} />
+              <InfoItem label="ID Ruang Kerja" value={workspace?.id} />
+              <InfoItem label="Nama Ruang Kerja" value={workspace?.name} />
+              <InfoItem label="ID Langganan" value={subscriptions?.id} />
               <InfoItem
-                label="Dibuat Pada"
-                value={formatDate(workspace?.createdAt)}
+                label="Masa Berlaku"
+                value={subscriptions?.endDate? formatDate(subscriptions?.endDate) : "Selamanya"}
               />
             </CardContent>
           </Card>
@@ -91,7 +91,7 @@ export default function AccountPage() {
 
             <Box display="flex" gap={2} flexWrap="wrap">
               <Chip
-                label={`Plan: ${workspace?.plan}`}
+                label={`Plan: ${subscriptions?.planName}`}
                 color="primary"
                 variant="outlined"
                 sx={{
@@ -101,7 +101,7 @@ export default function AccountPage() {
               />
 
               <Chip
-                label={`Status: ${workspace?.status}`}
+                label={`Status: ${subscriptions?.status}`}
                 color={
                   workspace?.status === "active" ? "success" : "default"
                 }

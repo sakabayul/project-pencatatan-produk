@@ -11,7 +11,6 @@ import { signInWithPopup } from "firebase/auth"
 import { useAuth } from "@/app/hooks"
 import { auth, googleProvider } from "@/lib/firebase"
 import GoogleIcon from "@mui/icons-material/Google"
-import { handleUserLogin } from "@/services/authService"
 import FeedbackModal from "@/components/common/FeedbackModal";
 
 export default function LoginPage() {
@@ -33,8 +32,7 @@ export default function LoginPage() {
 
   const handleLogin = async () => {
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      await handleUserLogin(result.user);
+      await signInWithPopup(auth, googleProvider);
     } catch (error) {
       setFeedback({
         open: true,

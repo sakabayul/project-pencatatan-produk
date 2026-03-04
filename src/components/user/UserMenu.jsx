@@ -12,12 +12,14 @@ import LogoutIcon from "@mui/icons-material/Logout"
 import AccountCircle from "@mui/icons-material/AccountCircle"
 import FileDownloadIcon from "@mui/icons-material/FileDownload"
 import PersonIcon from "@mui/icons-material/Person"
+import LockIcon from "@mui/icons-material/Lock";
 import ConfirmDialog from "@/components/common/ConfirmDialog"
 import { useAuth } from "@/app/hooks"
 import { useNavigate } from "react-router-dom"
+import { canUseFeature } from "@/utils/planLimit";
 
-export default function UserMenu() {
-  const { user, logout } = useAuth()
+export default function UserMenu({ setFeedback }) {
+  const { user, subscriptions, logout } = useAuth()
   const [anchorEl, setAnchorEl] = useState(null)
   const [openModal, setOpenModal] = useState(false)
   
@@ -34,6 +36,7 @@ export default function UserMenu() {
     await logout()
     handleClose()
   }
+  const disabled = !canUseFeature(subscriptions, "exportData");
 
   return (
     <>
@@ -103,16 +106,45 @@ export default function UserMenu() {
             <PersonIcon fontSize="small" />
             Info Akun
           </MenuItem>
-
+            
           <MenuItem
-            onClick={() => {
-              navigate("/export")
-              handleClose()
+            onClick={(e) => {
+              if (disabled) {
+                e.preventDefault();
+
+                setFeedback({
+                  open: true,
+                  status: "error",
+                  message: "Fitur ini hanya tersedia untuk PRO 🚀",
+                  redirectTo: "/pricing",
+                });
+
+                handleClose();
+                return;
+              }
+
+              navigate("/export");
+              handleClose();
             }}
-            sx={{ gap: 1, pr: 2 }}
+            sx={{
+              gap: 1,
+              pr: 2,
+              backgroundColor: disabled ? "rgba(255,0,0,0.05)" : "transparent",
+            }}
           >
             <FileDownloadIcon fontSize="small" />
+
             Export Data
+
+            {disabled && (
+              <LockIcon
+                sx={{
+                  fontSize: 14,
+                  ml: "auto",
+                  color: "error.main",
+                }}
+              />
+            )}
           </MenuItem>
         </Box>
 

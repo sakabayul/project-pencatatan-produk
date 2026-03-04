@@ -1,6 +1,6 @@
 export const initialState = {
   products: [],
-  loading: true,
+  loading: false,
   open: false,
   openConfirm: false,
   selected: null,
@@ -11,6 +11,7 @@ export const initialState = {
     title: "",
     status: "success",
     message: "",
+    redirectTo: null,
   },
 };
 
@@ -26,7 +27,7 @@ export function productsReducer(state, action) {
       return {
         ...state,
         products: action.payload,
-        loading: false,
+        loading: true,
       };
 
     case "OPEN_MODAL":
@@ -72,7 +73,6 @@ export function productsReducer(state, action) {
         openConfirm: false,
       };
 
-    default:
-      return state;
+    default: return state;
   }
 }
