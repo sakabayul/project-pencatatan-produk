@@ -14,12 +14,13 @@ import GoogleIcon from "@mui/icons-material/Google"
 import FeedbackModal from "@/components/common/FeedbackModal";
 
 export default function LoginPage() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, authError } = useAuth()
   const navigate = useNavigate()
 
   const [feedback, setFeedback] = useState({
     open: false,
     status: "success",
+    title: "",
     message: "",
   });
 
@@ -27,8 +28,22 @@ export default function LoginPage() {
     if (isAuthenticated) {
       navigate("/", { replace: true });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated]);
+  }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    const time = setTimeout(() => {
+      if (authError) {
+        setFeedback({
+          open: true,
+          status: "error",
+          title: "Login Gagal!",
+          message: authError.message,
+        })
+      }
+    }, 0);
+
+    return () => clearTimeout(time);
+  }, [authError])
 
   const handleLogin = async () => {
     try {
@@ -37,7 +52,8 @@ export default function LoginPage() {
       setFeedback({
         open: true,
         status: "error",
-        message: `Gagal login!`,
+        title: "Login Gagal!",
+        message: error.message,
       });
       console.error(error)
     }
@@ -106,6 +122,7 @@ export default function LoginPage() {
       <FeedbackModal
         open={feedback.open}
         status={feedback.status}
+        title={feedback.title}
         message={feedback.message}
         onClose={() => setFeedback({ ...feedback, open: false })}
       />

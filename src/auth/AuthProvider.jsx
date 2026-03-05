@@ -1,86 +1,107 @@
-import { useEffect, useState } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "@/lib/firebase";
-import { handleUserLogin } from "@/services/authService";
-import { listenSubscriptionByWorkspace } from "@/services/saasService";
-import { AuthContext } from "@/auth/AuthContext";
-import { signOut } from "firebase/auth";
+import { useEffect, useState, useRef } from "react"
+import { onAuthStateChanged, signOut } from "firebase/auth"
+import { auth } from "@/lib/firebase"
+import { handleUserLogin } from "@/services/authService"
+import { listenSubscriptionByWorkspace } from "@/services/saasService"
+import { AuthContext } from "@/auth/AuthContext"
 import { doc, getDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+
+  const [user, setUser] = useState(null)
   const [workspace, setWorkspace] = useState(null)
   const [subscriptions, setSubscription] = useState(null)
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true)
+  const [authError, setAuthError] = useState(null)
+
+  const subscriptionRef = useRef(null)
 
   useEffect(() => {
+
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+
       try {
-        if (firebaseUser) {
-          // 🔥 1. pastikan user ada di DB
-          const userData = await handleUserLogin(firebaseUser);
 
-          // 🔥 2. ambil workspace berdasarkan workspaceId
-          let workspaceData = null
-          if (userData.workspaceId) {
-            const workspaceRef = doc(db, "workspaces", userData.workspaceId)
-            const workspaceSnap = await getDoc(workspaceRef)
-
-            if (workspaceSnap.exists()) {
-              workspaceData = {
-                id: workspaceSnap.id,
-                ...workspaceSnap.data(),
-              }
-            }
-          }
-
-          setUser(userData);
-          setWorkspace(workspaceData)
-        } else {
-          setUser(null);
+        if (!firebaseUser) {
+          setUser(null)
+          setWorkspace(null)
+          setSubscription(null)
+          setLoading(false)
+          return
         }
+
+        const userData = await handleUserLogin(firebaseUser)
+
+        const workspaceRef = doc(db, "workspaces", userData.workspaceId)
+        const workspaceSnap = await getDoc(workspaceRef)
+
+        if (!workspaceSnap.exists()) {
+          throw new Error("WORKSPACE_NOT_FOUND")
+        }
+
+        const workspaceData = {
+          id: workspaceSnap.id,
+          ...workspaceSnap.data(),
+        }
+
+        setUser(userData)
+        setWorkspace(workspaceData)
+        setAuthError(null)
+
+        // listen subscription realtime
+        subscriptionRef.current?.()
+
+        subscriptionRef.current = listenSubscriptionByWorkspace(
+          userData.workspaceId,
+          (data) => {
+            setSubscription(data)
+          }
+        )
+
       } catch (error) {
-        console.error("Auth init error ada apa ini?:", error);
-        setUser(null);
-      } 
-        setLoading(false);
-    });
 
-    return () => unsub();
-  }, []);
+        console.error("Auth init error:", error)
 
-  useEffect(() => {
-    if (!user?.workspaceId) return;
+        await signOut(auth)
 
-    const unsub = listenSubscriptionByWorkspace(user.workspaceId, (data) => {
-      setSubscription(data);
-    });
+        setUser(null)
+        setWorkspace(null)
+        setSubscription(null)
+        setAuthError(error)
 
-    return () => unsub();
-  }, [user?.workspaceId]);
+      } finally {
+        setLoading(false)
+      }
 
+    })
+
+    return () => {
+      unsub()
+      subscriptionRef.current?.()
+    }
+
+  }, [])
 
   const logout = async () => {
     await signOut(auth)
-    setUser(null)
   }
 
-  if (!subscriptions) return null;
-  if (!loading) {
-    return (
-      <AuthContext.Provider
-        value={{
-          user,
-          workspace,
-          subscriptions,
-          isAuthenticated: !!user,
-          loading,
-          logout
-        }}
-      >
-        {children}
-      </AuthContext.Provider>
-    );
-  }
+  if (loading) return null
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        workspace,
+        subscriptions,
+        authError,
+        isAuthenticated: !!user,
+        loading,
+        logout
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
 }

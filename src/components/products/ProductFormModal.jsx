@@ -71,7 +71,7 @@ export default function ProductFormModal({
   // ======================
   const handleSubmit = async () => {
     if (!form.name) return alert("Nama produk wajib diisi");
-    if (!user?.workspaceId) return alert("Workspace tidak ditemukan");
+    if (!user?.workspaceId) return alert("Workspace tidak ditemukan!");
 
     const payload = {
       name: form.name,

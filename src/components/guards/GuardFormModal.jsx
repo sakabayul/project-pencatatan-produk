@@ -61,7 +61,7 @@ export default function GuardFormModal({
     }
 
     if (!user?.workspaceId) {
-      alert("Workspace tidak ditemukan");
+      alert("Workspace tidak ditemukan!");
       return;
     }
 

@@ -205,3 +205,10 @@ export const formatRupiah = (value) => {
   if (!value) return "";
   return new Intl.NumberFormat("id-ID").format(value);
 };
+
+export const formatFeatureName = (value) => {
+  if (!value) return "";
+  
+  return value.replace(/([A-Z])/g, " $1")   // tambahkan spasi sebelum huruf besar
+    .replace(/^./, (str) => str.toUpperCase()); // kapital huruf pertama
+};

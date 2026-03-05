@@ -205,7 +205,7 @@ export default function GuardsPage() {
       ) : (
         <EmptyState
           title="Tidak ada penjaga"
-          description="Silakan tambahkan penjaga baru untuk memulai."
+          description="Silakan tambahkan penjaga baru terlebih dahulu."
           handleAdd={handleAdd}
         />
       )}

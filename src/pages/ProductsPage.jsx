@@ -264,7 +264,7 @@ export default function ProductsPage() {
       ) : (
         <EmptyState
           title="Tidak ada produk"
-          description="Silakan tambahkan produk baru untuk memulai."
+          description="Silakan tambahkan produk baru terlebih dahulu."
           handleAdd={handleAdd}
         />
       )}

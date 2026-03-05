@@ -16,6 +16,7 @@ import { useAuth } from "@/app/hooks";
 import AnimatedLoading from "@/components/common/AnimatedLoading";
 import { generateWhatsAppLink } from "@/utils/whatsapp";
 import { getPlans } from "@/services/saasService";
+import { formatFeatureName } from "@/utils/helper";
 
 const PricingPage = () => {
   const { user, subscriptions } = useAuth();
@@ -42,12 +43,6 @@ const PricingPage = () => {
   const formatLimit = (value) => {
     if (value === -1) return "Unlimited";
     return value;
-  };
-
-  const formatFeatureName = (key) => {
-    return key
-      .replace(/([A-Z])/g, " $1")   // tambahkan spasi sebelum huruf besar
-      .replace(/^./, (str) => str.toUpperCase()); // kapital huruf pertama
   };
 
   const handleSelectPlan = (planName) => {
@@ -135,13 +130,15 @@ const PricingPage = () => {
 
                 <Box display="flex" flexDirection="column" gap={0.5}>
                   <Typography variant="body2">
-                    Produk: {formatLimit(plan.limits.maxProducts)}
+                    Produk: {formatLimit(plan.limits.maxProducts)} Max
                   </Typography>
                   <Typography variant="body2">
-                    Transaksi: {formatLimit(plan.limits.maxTransactions)}
+                    Transaksi: {formatLimit(plan.limits.maxTransactions) === "Unlimited"?
+                    formatLimit(plan.limits.maxTransactions) :
+                    formatLimit(plan.limits.maxTransactions) + "/Bulan"}
                   </Typography>
                   <Typography variant="body2">
-                    User: {formatLimit(plan.limits.maxUsers)}
+                    User: {formatLimit(plan.limits.maxUsers)} Max
                   </Typography>
                 </Box>
 
@@ -153,8 +150,9 @@ const PricingPage = () => {
                 </Typography>
 
                 <Box display="flex" flexDirection="column" gap={1}>
-                  {Object.entries(plan.features).map(
-                    ([featureName, enabled]) => (
+                  {Object.entries(plan.features)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([featureName, enabled]) => (
                       <Box
                         key={featureName}
                         display="flex"

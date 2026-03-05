@@ -270,8 +270,8 @@ export default function SalesPage() {
   } else {
     return (
       <EmptyState
-        title="Penjualan Tidak Ada"
-        description="Belum ada transaksi penjualan"
+        title="Tidak ada penjualan"
+        description="Silahkan buat transaksi terlebih dahulu."
       />
     );
   }

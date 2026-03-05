@@ -8,6 +8,8 @@ import {
 } from "@mui/material"
 import { useAuth } from "@/app/hooks"
 
+import { parseDate, formatFeatureName } from "@/utils/helper";
+
 export default function AccountPage() {
   const { user, workspace, subscriptions } = useAuth();
 
@@ -57,7 +59,7 @@ export default function AccountPage() {
               <InfoItem label="Email" value={user?.email} />
               <InfoItem
                 label="Dibuat Pada"
-                value={formatDate(user?.createdAt)}
+                value={parseDate(user?.createdAt)}
               />
             </CardContent>
           </Card>
@@ -66,15 +68,15 @@ export default function AccountPage() {
           <Card sx={{ flex: 1 }}>
             <CardContent>
               <Typography variant="subtitle1" fontWeight={600} mb={2}>
-                Workspace
+                Informasi Langganan
               </Typography>
 
-              <InfoItem label="ID Ruang Kerja" value={workspace?.id} />
-              <InfoItem label="Nama Ruang Kerja" value={workspace?.name} />
               <InfoItem label="ID Langganan" value={subscriptions?.id} />
+              <InfoItem label="Nama Ruang Kerja" value={workspace?.name} />
+              <InfoItem label="Role" value={formatFeatureName(user?.role)} />
               <InfoItem
                 label="Masa Berlaku"
-                value={subscriptions?.endDate? formatDate(subscriptions?.endDate) : "Selamanya"}
+                value={subscriptions?.endDate? parseDate(subscriptions?.endDate) : "Selamanya"}
               />
             </CardContent>
           </Card>
@@ -101,7 +103,7 @@ export default function AccountPage() {
               />
 
               <Chip
-                label={`Status: ${subscriptions?.status}`}
+                label={`Status: ${formatFeatureName(subscriptions?.status)}`}
                 color={
                   subscriptions?.status === "active" ? "success" : "default"
                 }
@@ -132,14 +134,4 @@ function InfoItem({ label, value }) {
       </Typography>
     </Box>
   )
-}
-
-function formatDate(timestamp) {
-  if (!timestamp) return "-"
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp)
-  return date.toLocaleDateString("id-ID", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  })
 }
