@@ -54,7 +54,7 @@ export default function AccountPage() {
                 Informasi Pengguna
               </Typography>
 
-              <InfoItem label="ID Pengguna" value={user?.uid} />
+              <InfoItem label="ID" value={user?.uid} />
               <InfoItem label="Nama" value={user?.displayName} />
               <InfoItem label="Email" value={user?.email} />
               <InfoItem
@@ -71,7 +71,7 @@ export default function AccountPage() {
                 Informasi Langganan
               </Typography>
 
-              <InfoItem label="ID Langganan" value={subscriptions?.id} />
+              <InfoItem label="ID Pelanggan" value={subscriptions?.id} />
               <InfoItem label="Nama Ruang Kerja" value={workspace?.name} />
               <InfoItem label="Role" value={formatFeatureName(user?.role)} />
               <InfoItem

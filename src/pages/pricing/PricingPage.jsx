@@ -45,10 +45,14 @@ const PricingPage = () => {
     return value;
   };
 
-  const handleSelectPlan = (planName) => {
-    const url = generateWhatsAppLink(planName);
+  const handleSelectPlan = (planName, subscriptions, user) => {
+    const url = generateWhatsAppLink(planName, subscriptions, user);
     window.open(url, "_blank");
   };
+
+  const sortedPlans = [...plans].sort(
+    (a, b) => a.createdAt.toDate() - b.createdAt.toDate()
+  );
 
   if (loading) return <AnimatedLoading text="Menyiapkan Paket..." />;
 
@@ -71,13 +75,12 @@ const PricingPage = () => {
         justifyContent="center"
         gap={4}
       >
-        {plans.map((plan) => (
+        {sortedPlans.map((plan) => (
           <Box
             key={plan.name}
             sx={{
               width: "100%",
-              maxWidth: 500,
-              flex: "1 1 300px",
+              flex: "1 1 400px",
             }}
           >
             <Card
@@ -111,11 +114,42 @@ const PricingPage = () => {
                 </Box>
 
                 {/* PRICE */}
-                <Typography variant="h4" fontWeight="bold" mb={1}>
-                  {plan.price.monthly === 0
-                    ? "Gratis"
-                    : `Rp ${plan.price.monthly.toLocaleString()}`}
-                </Typography>
+                <Box mb={2}>
+                  {plan.price.monthly === 0 ? (
+                    <Typography
+                      variant="h4"
+                      fontWeight="bold"
+                      color="success.main"
+                    >
+                      Gratis
+                    </Typography>
+                  ) : (
+                    <>
+                      <Box display="flex" alignItems="baseline" gap={1}>
+                        <Typography variant="h4" fontWeight="bold">
+                          Rp {plan.price.monthly.toLocaleString()}
+                        </Typography>
+
+                        <Typography
+                          variant="h5"
+                          color="text.secondary"
+                        >
+                          /Bulan
+                        </Typography>
+                      </Box>
+
+                      {plan.price.yearly && (
+                        <Typography
+                          variant="h7"
+                          color="text.secondary"
+                          sx={{ mt: 0.5 }}
+                        >
+                          atau Rp {plan.price.yearly.toLocaleString()}/tahun
+                        </Typography>
+                      )}
+                    </>
+                  )}
+                </Box>
 
                 <Typography variant="body2" color="text.secondary" mb={2}>
                   {plan.description}
@@ -130,15 +164,19 @@ const PricingPage = () => {
 
                 <Box display="flex" flexDirection="column" gap={0.5}>
                   <Typography variant="body2">
-                    Produk: {formatLimit(plan.limits.maxProducts)} Max
+                    Produk: {formatLimit(plan.limits.maxProducts) === "Unlimited"?
+                    formatLimit(plan.limits.maxProducts) :
+                    formatLimit(plan.limits.maxProducts) + " Max"}
                   </Typography>
                   <Typography variant="body2">
                     Transaksi: {formatLimit(plan.limits.maxTransactions) === "Unlimited"?
                     formatLimit(plan.limits.maxTransactions) :
-                    formatLimit(plan.limits.maxTransactions) + "/Bulan"}
+                    formatLimit(plan.limits.maxTransactions) + "x/Bulan"}
                   </Typography>
                   <Typography variant="body2">
-                    User: {formatLimit(plan.limits.maxUsers)} Max
+                    User: {formatLimit(plan.limits.maxUsers) === "Unlimited"?
+                    formatLimit(plan.limits.maxUsers) :
+                    formatLimit(plan.limits.maxUsers) + " Max"}
                   </Typography>
                 </Box>
 

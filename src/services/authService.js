@@ -8,7 +8,6 @@ import {
   query,
   where,
   getDocs,
-  limit
 } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 
@@ -26,7 +25,9 @@ export async function handleUserLogin(user) {
 
   if (!userSnap.exists()) {
 
-    // 🔍 cari default plan
+    // =============================
+    // 🔍 CEK DEFAULT PLAN
+    // =============================
     const planQuery = query(
       collection(db, "plans"),
       where("isDefault", "==", true)
@@ -38,12 +39,18 @@ export async function handleUserLogin(user) {
       throw new Error("Default plan tidak ditemukan!")
     }
 
+    if (planSnap.size > 1) {
+      throw new Error("Data plan tidak valid!")
+    }
+
     const planId = planSnap.docs[0].id
 
     workspaceId = user.uid
 
-    // create user
-    userData = {
+    // =============================
+    // 👤 CREATE USER
+    // =============================
+    const userData = {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName,
@@ -53,28 +60,47 @@ export async function handleUserLogin(user) {
       createdAt: serverTimestamp(),
     }
 
-    await setDoc(userRef, userData)
+    try {
+      await setDoc(userRef, userData)
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      throw new Error("Gagal membuat user di database")
+    }
 
-    // create workspace
+    // =============================
+    // 🏢 CREATE WORKSPACE
+    // =============================
     const workspaceRef = doc(db, "workspaces", workspaceId)
 
-    await setDoc(workspaceRef, {
-      name: `${user.displayName}'s Workspace`,
-      ownerId: user.uid,
-      createdAt: serverTimestamp(),
-    })
+    try {
+      await setDoc(workspaceRef, {
+        name: `${user.displayName}'s Workspace`,
+        ownerId: user.uid,
+        createdAt: serverTimestamp(),
+      })
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      throw new Error("Gagal membuat workspace")
+    }
 
-    // create subscription
-    await addDoc(collection(db, "subscriptions"), {
-      workspaceId: workspaceId,
-      planId: planId,
-      status: "active",
-      billingCycle: "monthly",
-      startDate: serverTimestamp(),
-      endDate: null,
-      provider: "manual",
-      createdAt: serverTimestamp(),
-    })
+    // =============================
+    // 💳 CREATE SUBSCRIPTION
+    // =============================
+    try {
+      await addDoc(collection(db, "subscriptions"), {
+        workspaceId: workspaceId,
+        planId: planId,
+        status: "active",
+        billingCycle: "monthly",
+        startDate: serverTimestamp(),
+        endDate: null,
+        provider: "manual",
+        createdAt: serverTimestamp(),
+      })
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      throw new Error("Gagal membuat subscription")
+    }
 
     return userData
   }
@@ -107,14 +133,17 @@ export async function handleUserLogin(user) {
 
   const subQuery = query(
     collection(db, "subscriptions"),
-    where("workspaceId", "==", workspaceId),
-    limit(1)
+    where("workspaceId", "==", workspaceId)
   )
 
   const subSnap = await getDocs(subQuery)
 
   if (subSnap.empty) {
     throw new Error("Subscription tidak ditemukan!")
+  }
+
+  if (subSnap.size > 1) {
+    throw new Error("Ada kesalahan pada sistem subscription!")
   }
 
   return userData
