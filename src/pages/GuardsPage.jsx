@@ -73,7 +73,7 @@ export default function GuardsPage() {
         payload: {
           open: true,
           status: "error",
-          message: "Limit penjaga sudah tercapai. Upgrade ke PRO 🚀",
+          message: "Limit penjaga sudah tercapai. Silahkan upgrade 🚀",
           redirectTo: "/pricing",
         },
       });

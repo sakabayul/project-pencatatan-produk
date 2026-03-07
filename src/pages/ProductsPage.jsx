@@ -94,7 +94,7 @@ export default function ProductsPage() {
         payload: {
           open: true,
           status: "error",
-          message: "Limit produk sudah tercapai. Upgrade ke PRO 🚀",
+          message: "Limit produk sudah tercapai. Silahkan upgrade 🚀",
           redirectTo: "/pricing",
         },
       });

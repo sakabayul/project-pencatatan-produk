@@ -13,6 +13,7 @@ import AnimatedLoading from "@/components/common/AnimatedLoading";
 import FeedbackModal from "@/components/common/FeedbackModal";
 import { useNavigate } from "react-router-dom";
 import { canAddTransaction } from "@/utils/planLimit";
+import { countMonthlyTransactions } from "@/utils/helper";
 
 export default function ProductCatalogPage() {
   const navigate = useNavigate();
@@ -127,13 +128,13 @@ export default function ProductCatalogPage() {
     );
   }, [cart]);
   const handlePay = () => {
-    if (!canAddTransaction(subscriptions, sales.length)) {
+    if (!canAddTransaction(subscriptions, countMonthlyTransactions(sales))) {
       dispatch({
         type: "SET_FEEDBACK",
         payload: {
           open: true,
           status: "error",
-          message: "Limit penjualan bulan ini sudah tercapai. Upgrade ke PRO 🚀",
+          message: "Limit penjualan bulan ini sudah tercapai. Silahkan upgrade 🚀",
           redirectTo: "/pricing",
         },
       });

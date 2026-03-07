@@ -201,6 +201,27 @@ export const mergeSalesWithProductName = (sales, products) => {
   }));
 };
 
+export const countMonthlyTransactions = (sales) => {
+  const now = new Date()
+
+  return sales.filter((sale) => {
+    const date = sale.createdAt.toDate()
+
+    return (
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear()
+    )
+  }).length
+};
+
+export const showAfterDelay = (callback, delay = 1000) => {
+  const timer = setTimeout(() => {
+    callback(true);
+  }, delay);
+
+  return () => clearTimeout(timer);
+};
+
 export const formatRupiah = (value) => {
   if (!value) return "";
   return new Intl.NumberFormat("id-ID").format(value);

@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/app/hooks";
-import { formatRupiah } from "@/utils/helper";
+import { formatRupiah, showAfterDelay } from "@/utils/helper";
 import { createProduct, updateProductById } from "@/services/productService";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
@@ -39,6 +39,7 @@ export default function ProductFormModal({
   const [form, setForm] = useState(EMPTY_FORM);
   const [originalData, setOriginalData] = useState({});
   const [anchorEl, setAnchorEl] = useState(null);
+  const [delay, setDelay] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -118,7 +119,6 @@ export default function ProductFormModal({
   const handleOpenInfo = (event) => {
     setAnchorEl(event.currentTarget);
   };
-
   const handleCloseInfo = () => {
     setAnchorEl(null);
   };
@@ -127,6 +127,15 @@ export default function ProductFormModal({
   const isDuplicate = products.some(
     p => p.name.toLowerCase() === form.name.toLowerCase()
   )
+
+  useEffect(() => {
+    if (isDuplicate && !data) {
+      const clear = showAfterDelay(setDelay, 1000)
+      return clear
+    } else {
+      setDelay(false)
+    }
+  }, [isDuplicate, data])
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
@@ -164,14 +173,14 @@ export default function ProductFormModal({
             <TextField
               {...params}
               label="Nama Produk"
-              placeholder="Contoh: Air Mineral 600ml"
+              placeholder="Contoh: Bangku"
               margin="dense"
               helperText="Pilih dari produk yang sudah ada atau ketik nama baru"
               fullWidth
             />
           )}
         />
-        {isDuplicate && !data && (
+        {delay && (
           <Typography color="warning.main" fontSize={12} mt={0.5}>
             ⚠️ Produk mirip sudah ada: "{form?.name}"
           </Typography>
