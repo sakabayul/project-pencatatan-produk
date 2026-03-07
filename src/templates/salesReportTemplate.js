@@ -1,3 +1,5 @@
+import { logoBase64 } from "@/assets/gambarBase64";
+
 export function salesTemplate({ products, summary, filter }) {
   const grandTotalUntung = products.reduce((sum, p) => sum + p.totalUntung, 0);
   const productsSort = products.sort((a, b) => b.qty - a.qty);
@@ -124,7 +126,7 @@ export function salesTemplate({ products, summary, filter }) {
 
     <!-- HEADER -->
     <div class="header">
-      <img class="logo" src="https://i.ibb.co.com/your-logo.png" />
+      <img class="logo" src="${logoBase64}" />
       
       <div class="title">
         <h1>LAPORAN PENJUALAN</h1>

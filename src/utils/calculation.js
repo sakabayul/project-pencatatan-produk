@@ -49,7 +49,7 @@ export const calculateDailyRevenue = (sales) => {
   const grouped = groupSalesByDate(sales);
 
   return Object.entries(grouped)
-    .sort(([a], [b]) => a.localeCompare(b)) // urut tanggal
+    .sort(([a], [b]) => new Date(a) - new Date(b)) // urut tahun -> bulan -> tanggal
     .map(([date, salesInDay]) => ({
       date,
       value: salesInDay.reduce(
@@ -63,7 +63,7 @@ export const calculateDailyTransactions = (sales) => {
   const grouped = groupSalesByDate(sales);
 
   return Object.entries(grouped)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => new Date(a) - new Date(b))
     .map(([date, salesInDay]) => ({
       date,
       value: salesInDay.length,

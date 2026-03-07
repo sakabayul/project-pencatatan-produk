@@ -12,6 +12,7 @@ import { useAuth } from "@/app/hooks"
 import { auth, googleProvider } from "@/lib/firebase"
 import GoogleIcon from "@mui/icons-material/Google"
 import FeedbackModal from "@/components/common/FeedbackModal";
+import Logo from "@/assets/Logo-SB-Capital-Caption.png";
 
 export default function LoginPage() {
   const { isAuthenticated, authError } = useAuth()
@@ -81,9 +82,13 @@ export default function LoginPage() {
       >
         {/* BRAND */}
         <Box textAlign="center" mb={3}>
-          <Typography variant="h4" fontWeight={700}>
-            FAST NOTE
-          </Typography>
+          <Box sx={{ flexGrow: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <img
+              src={Logo}
+              alt="SB Capital"
+              style={{ height: 140 }}
+            />
+          </Box>
           <Typography variant="body2" color="text.secondary" mt={1}>
             Masuk untuk melanjutkan ke dashboard
           </Typography>

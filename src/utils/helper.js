@@ -86,8 +86,13 @@ export const convertFirestoreTimestamp = (ts) => {
 export const filterByMonth = (data, month) => {
   return data.filter(item => {
     const d = convertFirestoreTimestamp(item.createdAt)
-    const m = d.toISOString().slice(0, 7) // YYYY-MM
-    return m === month
+
+    const year = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, "0")
+
+    const formatted = `${year}-${m}`
+
+    return formatted === month
   })
 }
 
@@ -99,6 +104,9 @@ export const filterByDateRange = (data, start, end) => {
 
   const startDate = new Date(start)
   const endDate = new Date(end)
+
+  // set ke akhir hari
+  endDate.setHours(23, 59, 59, 999)
 
   return data.filter(item => {
     const d = convertFirestoreTimestamp(item.createdAt)

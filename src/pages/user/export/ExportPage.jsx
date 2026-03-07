@@ -100,7 +100,7 @@ export default function ExportPage() {
   const salesWithProductName = useMemo(() => {
     return mergeSalesWithProductName(sales, products);
   }, [sales, products]);
-
+  
   const handleExport = async () => {
     try {
       if (!validate()) return;

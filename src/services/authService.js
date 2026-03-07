@@ -8,6 +8,7 @@ import {
   query,
   where,
   getDocs,
+  updateDoc
 } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 
@@ -50,7 +51,7 @@ export async function handleUserLogin(user) {
     // =============================
     // 👤 CREATE USER
     // =============================
-    const userData = {
+    userData = {
       uid: user.uid,
       email: user.email,
       displayName: user.displayName,
@@ -58,6 +59,7 @@ export async function handleUserLogin(user) {
       workspaceId: workspaceId,
       role: "owner",
       createdAt: serverTimestamp(),
+      lastLoginAt: serverTimestamp()
     }
 
     try {
@@ -74,7 +76,7 @@ export async function handleUserLogin(user) {
 
     try {
       await setDoc(workspaceRef, {
-        name: `${user.displayName}'s Workspace`,
+        name: `${user.displayName? user.displayName+"'s Workspace" : "My Workspace"}`,
         ownerId: user.uid,
         createdAt: serverTimestamp(),
       })
@@ -114,6 +116,18 @@ export async function handleUserLogin(user) {
 
   if (!workspaceId) {
     throw new Error("WorkspaceId tidak ditemukan pada user!")
+  }
+
+  // =============================
+  // UPDATE LAST LOGIN
+  // =============================
+
+  try {
+    await updateDoc(userRef, {
+      lastLoginAt: serverTimestamp()
+    })
+  } catch (error) {
+    console.error("Gagal update lastLoginAt", error)
   }
 
   // =============================

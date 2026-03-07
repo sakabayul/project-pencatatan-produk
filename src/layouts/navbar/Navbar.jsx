@@ -1,7 +1,6 @@
 import {
   AppBar,
   Toolbar,
-  Typography,
   Button,
   useMediaQuery,
   BottomNavigation,
@@ -11,6 +10,7 @@ import {
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import LockIcon from "@mui/icons-material/Lock";
+import Logo from "@/assets/Logo-SB-Capital-Caption-Right.png";
 
 import { useAuth } from "@/app/hooks";
 import { NavLink, useLocation } from "react-router-dom";
@@ -35,9 +35,14 @@ export default function Navbar({ setFeedback }) {
       <>
         <AppBar position="static">
           <Toolbar>
-            <Typography variant="h6" sx={{ flexGrow: 1 }}>
-              FAST NOTE
-            </Typography>
+            <Box sx={{ flexGrow: 1, display: "flex", alignItems: "center" }}>
+              <img
+                src={Logo}
+                alt="SB Capital"
+                style={{ height: 40, background: "transparent" }}
+              />
+            </Box>
+
             <StockNotification />
             <UserMenu setFeedback={setFeedback} />
           </Toolbar>
@@ -119,10 +124,21 @@ export default function Navbar({ setFeedback }) {
   // ==========================
   return (
     <AppBar position="static">
-      <Toolbar>
-        <Typography variant="h6" sx={{ flexGrow: 1 }}>
-          FAST NOTE
-        </Typography>
+      <Toolbar sx={{
+          px: {
+            xs: 1, // mobile
+            sm: 4, // tablet
+            md: 20, // desktop
+          },
+        }}>
+        <Box sx={{ flexGrow: 1, display: "flex", alignItems: "center" }}>
+          <img
+            src={Logo}
+            alt="SB Capital"
+            style={{ height: 40 }}
+          />
+        </Box>
+
         {menus.map((menu) => {
           const disabled =
             menu.feature &&

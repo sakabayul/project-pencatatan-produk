@@ -84,7 +84,23 @@ export default function AuthProvider({ children }) {
   }, [])
 
   const logout = async () => {
-    await signOut(auth)
+
+    try {
+
+      subscriptionRef.current?.()
+
+      await signOut(auth)
+
+    } catch (error) {
+      setAuthError(error)
+    } finally {
+
+      setUser(null)
+      setWorkspace(null)
+      setSubscription(null)
+
+    }
+
   }
 
   if (loading) return null
